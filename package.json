@@ -25,7 +25,7 @@
     "@astrojs/preact": "^6.1.6",
     "@cantoo/pdf-lib": "^2.11.1",
     "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource/nunito": "^5.3.0",
+    "@fontsource/nunito": "^6.0.1",
     "@hono/node-server": "^2.1.11",
     "@matbee/libreoffice-converter": "2.7.2",
     "@mediabunny/mp3-encoder": "^1.66.5",
