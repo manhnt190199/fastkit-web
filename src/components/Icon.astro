@@ -1,0 +1,30 @@
+---
+import { ICONS } from '@/lib/icons';
+
+interface Props {
+  name: string;
+  size?: number;
+  class?: string;
+  label?: string;
+}
+const { name, size = 20, class: cls, label } = Astro.props;
+const paths = ICONS[name] ?? ICONS.file!;
+const a11y = label
+  ? { role: 'img' as const, 'aria-label': label }
+  : { 'aria-hidden': 'true' as const, focusable: 'false' as const };
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class={cls}
+  {...a11y}
+>
+  {paths.map((d) => <path d={d} />)}
+</svg>

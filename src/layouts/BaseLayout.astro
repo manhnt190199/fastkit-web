@@ -1,0 +1,195 @@
+---
+/**
+ * Layout gốc mọi trang. Lo phần <head> SEO:
+ * - noindex khi SITE_ENV khác production (BẮT BUỘC ở giai đoạn IP)
+ * - canonical tự trỏ về chính nó, hreflang 2 chiều + x-default (chỉ khi có đủ 2 ngôn ngữ)
+ * - Open Graph / Twitter Card, mã xác minh Search Console/Bing (chỉ production)
+ * Mọi URL tuyệt đối sinh từ PUBLIC_SITE_URL qua absoluteUrl().
+ * KHÔNG có script/style nội tuyến (CSP): mọi script là file ngoài.
+ */
+import '@/styles/global.css';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import JsonLd from '@/components/JsonLd.astro';
+import Icon from '@/components/Icon.astro';
+import { t, HTML_LANG, OG_LOCALE } from '@/i18n';
+import {
+  IS_PRODUCTION,
+  SITE_NAME,
+  absoluteUrl,
+  GOOGLE_SITE_VERIFICATION,
+  BING_SITE_VERIFICATION,
+  ADSENSE_PUB_ID,
+  ZALO_URL,
+} from '@/config/site';
+import { DONATE_PATH } from '@/config/donate';
+import type { Locale } from '@/tools/registry';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  /** Đường dẫn tương đối của trang này, VD "/nen-anh". */
+  path: string;
+  /** Đường dẫn các bản ngôn ngữ (gồm cả chính nó). */
+  alternates?: Partial<Record<Locale, string>>;
+  /** Ảnh OG tương đối, VD "/og/vi/compress-image.png". */
+  ogImage?: string;
+  jsonLd?: unknown[];
+  /** Ép noindex (VD trang 404). */
+  noindex?: boolean;
+}
+
+const {
+  locale,
+  title,
+  description,
+  path,
+  alternates = {},
+  ogImage,
+  jsonLd = [],
+  noindex = false,
+} = Astro.props;
+/** Nút nổi "Ủng hộ" cạnh nút Zalo: chỉ tiếng Việt, ẩn trên chính trang ủng hộ. */
+const showDonateFab = locale === 'vi' && path !== DONATE_PATH;
+const d = t(locale);
+const robots = !IS_PRODUCTION || noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
+const canonical = absoluteUrl(path);
+const alts = Object.entries(alternates) as [Locale, string][];
+const hasBoth = alts.length >= 2;
+/** x-default = bản tiếng Việt: khách chính ở Việt Nam; Google dùng bản này khi không khớp ngôn ngữ nào. */
+const xDefault = alternates.vi ?? alternates.en;
+const other: Locale = locale === 'vi' ? 'en' : 'vi';
+const ogImageUrl = absoluteUrl(ogImage ?? `/og/${locale}/home.png`);
+---
+
+<!doctype html>
+<html lang={HTML_LANG[locale]} data-theme="light" data-noindex={noindex ? 'intended' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {hasBoth &&
+      !noindex &&
+      alts.map(([l, p]) => <link rel="alternate" hreflang={HTML_LANG[l]} href={absoluteUrl(p)} />)}
+    {hasBoth && !noindex && xDefault && (
+      <link rel="alternate" hreflang="x-default" href={absoluteUrl(xDefault)} />
+    )}
+
+    <!-- Chặn nháy màu sáng/tối: script nhỏ, tải chặn, là FILE NGOÀI (không inline) -->
+    <script is:inline src="/theme-init.js"></script>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#FAFAF9" />
+    <meta name="color-scheme" content="light dark" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={OG_LOCALE[locale]} />
+    {hasBoth && <meta property="og:locale:alternate" content={OG_LOCALE[other]} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    {IS_PRODUCTION && GOOGLE_SITE_VERIFICATION && (
+      <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
+    )}
+    {IS_PRODUCTION && BING_SITE_VERIFICATION && (
+      <meta name="msvalidate.01" content={BING_SITE_VERIFICATION} />
+    )}
+    {IS_PRODUCTION && ADSENSE_PUB_ID && (
+      <meta name="google-adsense-account" content={`ca-${ADSENSE_PUB_ID}`} />
+    )}
+
+    {jsonLd.map((data) => (
+      <JsonLd data={data} />
+    ))}
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="bg-primary text-on-primary sr-only z-50 rounded-lg px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    >
+      {d.skipToContent}
+    </a>
+    {!IS_PRODUCTION && (
+      <div class="bg-[#C2410C] px-4 py-1 text-center text-sm font-semibold text-white" role="note">
+        {d.stagingBanner}
+      </div>
+    )}
+    <Header locale={locale} altPath={alternates[other]} />
+
+    <div
+      id="lang-suggest"
+      class="border-line bg-primary-soft border-b print:hidden"
+      hidden
+      data-target={alternates[other] ?? (other === 'vi' ? '/' : '/en')}
+      data-locale={locale}
+    >
+      <div class="container-page flex flex-wrap items-center gap-2 py-2 text-sm">
+        <Icon name="globe" class="text-primary" />
+        <span lang={other}>{d.langSuggest.text}</span>
+        <a
+          href={alternates[other] ?? (other === 'vi' ? '/' : '/en')}
+          hreflang={other}
+          lang={other}
+          class="btn-primary btn-sm"
+        >
+          {d.langSuggest.action}
+        </a>
+        <button type="button" class="btn-icon ml-auto" data-lang-dismiss aria-label={d.langSuggest.dismiss}>
+          <Icon name="x" />
+        </button>
+      </div>
+    </div>
+
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+
+    <Footer locale={locale} altPath={alternates[other]} />
+    {(ZALO_URL || showDonateFab) && (
+      <div class="fab-stack">
+        {showDonateFab && (
+          <a href={DONATE_PATH} class="donate-fab" aria-label="Ủng hộ FastKit">
+            <span class="text-lg leading-none" aria-hidden="true">
+              ☕
+            </span>
+            <span class="fab-label">Ủng hộ</span>
+          </a>
+        )}
+        {ZALO_URL && (
+          <a
+            href={ZALO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="zalo-fab"
+            aria-label={d.support.zaloLong}
+          >
+            <Icon name="chat" size={22} />
+            <span class="fab-label">{d.support.zalo}</span>
+          </a>
+        )}
+      </div>
+    )}
+
+    <script>
+      import '../client/app.ts';
+    </script>
+  </body>
+</html>

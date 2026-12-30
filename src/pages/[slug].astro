@@ -1,0 +1,28 @@
+---
+/** Trang công cụ (kể cả trang biến thể) và trang danh mục tiếng Việt, sinh từ registry. */
+import ToolPage from '@/components/pages/ToolPage.astro';
+import CategoryPage from '@/components/pages/CategoryPage.astro';
+import { CATEGORIES, TOOLS, type Category, type Tool } from '@/tools/registry';
+
+export function getStaticPaths() {
+  const tools = TOOLS.flatMap((tool) => [
+    { params: { slug: tool.slug.vi }, props: { kind: 'tool' as const, tool, variant: undefined } },
+    ...(tool.variants ?? []).map((v) => ({
+      params: { slug: v.slug.vi },
+      props: { kind: 'tool' as const, tool, variant: v.key },
+    })),
+  ]);
+  const cats = CATEGORIES.map((category) => ({
+    params: { slug: category.slug.vi },
+    props: { kind: 'category' as const, category },
+  }));
+  return [...tools, ...cats];
+}
+
+type Props =
+  | { kind: 'tool'; tool: Tool; variant?: string }
+  | { kind: 'category'; category: Category };
+const p = Astro.props;
+---
+
+{p.kind === 'tool' ? <ToolPage locale="vi" tool={p.tool} variant={p.variant} /> : <CategoryPage locale="vi" category={p.category} />}

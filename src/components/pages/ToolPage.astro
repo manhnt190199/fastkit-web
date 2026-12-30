@@ -1,0 +1,296 @@
+---
+/**
+ * Khuôn chung mọi trang công cụ:
+ *   Breadcrumb → Tiêu đề (H1) + mô tả → [Công cụ: Vùng thả file → Tuỳ chọn → Kết quả + Tải về]
+ *   → (vị trí quảng cáo sau này: DƯỚI kết quả) → Hướng dẫn + FAQ (trái) | Công cụ liên quan + cam kết riêng tư (phải, ≥ 1024px)
+ */
+import { guidesForTool } from '@/lib/guides-data';
+import { guidePath, guideSlug } from '@/lib/guides';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import Icon from '@/components/Icon.astro';
+import { getEntry, render } from 'astro:content';
+import { t, fmt } from '@/i18n';
+import {
+  categoryPath,
+  getCategory,
+  homePath,
+  relatedTools,
+  toolPath,
+  type Locale,
+  type Tool,
+} from '@/tools/registry';
+import { absoluteUrl } from '@/config/site';
+import { STATIC_PATHS } from '@/config/static-pages';
+import { DONATE_PATH } from '@/config/donate';
+
+interface Props {
+  locale: Locale;
+  tool: Tool;
+  /** Khoá biến thể (VD "3x4") nếu là trang biến thể. */
+  variant?: string;
+}
+const { locale, tool, variant } = Astro.props;
+const d = t(locale);
+const category = getCategory(tool.category);
+const v = variant ? tool.variants?.find((x) => x.key === variant) : undefined;
+
+const path = v ? (locale === 'vi' ? `/${v.slug.vi}` : `/en/${v.slug.en}`) : toolPath(tool, locale)!;
+const contentId = `${locale}/${tool.id}${variant ? `-${variant}` : ''}`;
+const entry = await getEntry('tools', contentId);
+if (!entry) throw new Error(`Thiếu nội dung: src/content/tools/${contentId}.md`);
+const { Content } = await render(entry);
+const fm = entry.data;
+
+// hreflang: chỉ trang chính của công cụ có cặp vi/en; trang biến thể chỉ có bản vi.
+const alternates: Partial<Record<Locale, string>> = {};
+if (v) {
+  // Trang biến thể: cặp vi/en khi biến thể có slug tiếng Anh.
+  alternates.vi = `/${v.slug.vi}`;
+  if (v.slug.en) alternates.en = `/en/${v.slug.en}`;
+} else {
+  alternates.vi = toolPath(tool, 'vi');
+  if (tool.slug.en) alternates.en = toolPath(tool, 'en');
+}
+
+const catName = locale === 'vi' ? `Công cụ ${category.name.vi}` : `${category.name.en} tools`;
+const crumbs = [
+  { name: d.breadcrumb.home, href: homePath(locale) },
+  { name: catName, href: categoryPath(category, locale) },
+  ...(v ? [{ name: tool.name[locale], href: toolPath(tool, locale) }] : []),
+  { name: fm.h1 },
+];
+
+const related = relatedTools(tool, locale);
+const guides = locale === 'vi' ? (await guidesForTool(tool.id)).slice(0, 4) : [];
+const ogImage = `/og/${locale}/${tool.id}${variant ? `-${variant}` : ''}.png`;
+const updated = new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'long' }).format(
+  new Date(`${tool.updated}T00:00:00Z`),
+);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: fm.h1,
+    url: absoluteUrl(path),
+    description: fm.description,
+    applicationCategory: tool.category === 'developer' ? 'DeveloperApplication' : 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    inLanguage: locale,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: locale === 'vi' ? 'VND' : 'USD' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: absoluteUrl(i === crumbs.length - 1 ? path : (c.href ?? path)),
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: fm.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+const variants = tool.variants?.filter((x) => locale === 'vi' || !!x.slug.en);
+const variantHref = (x: NonNullable<typeof variants>[number]) => (locale === 'vi' ? `/${x.slug.vi}` : `/en/${x.slug.en}`);
+/** Biến thể có nhãn (cặp định dạng) hay kiểu cũ (cỡ ảnh thẻ). */
+const formatPairs = !!variants?.some((x) => x.label);
+const nav = tool.variantNav;
+---
+
+<BaseLayout
+  locale={locale}
+  title={fm.title}
+  description={fm.description}
+  path={path}
+  alternates={alternates}
+  ogImage={ogImage}
+  jsonLd={jsonLd}
+>
+  <div class="container-page pt-5">
+    <div class="print:hidden"><Breadcrumb items={crumbs} label={d.breadcrumb.label} /></div>
+
+    <!-- Tiêu đề gọn: vùng thao tác (#tool-root) hiện ngay trong màn hình đầu, kể cả trên điện thoại. -->
+    <header class="mt-4 flex items-start gap-4 print:hidden">
+      <span class={`tone-${tool.category} hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl sm:flex`}>
+        <Icon name={tool.icon} size={24} />
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-start gap-2">
+          <h1 class="page-title">{fm.h1}</h1>
+          <button
+            type="button"
+            class="btn-icon text-muted aria-pressed:text-accent -mt-1 ml-auto shrink-0"
+            hidden
+            data-fav={tool.id}
+            data-label-on={d.tool.favoriteAdd}
+            data-label-off={d.tool.favoriteRemove}
+            aria-pressed="false"
+            aria-label={d.tool.favoriteAdd}
+            title={d.tool.favoriteAdd}
+          >
+            <Icon name="star" size={22} class="[button[aria-pressed=true]_&]:fill-current" />
+          </button>
+        </div>
+        <p class="page-lead">{fm.lead}</p>
+        <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5" role="list">
+          <li class="text-success inline-flex items-center gap-1.5 text-sm font-medium">
+            <Icon name="shield" size={16} />
+            {d.tool.privacyBadge}
+          </li>
+          <li class="trust-badge">
+            <Icon name="check" size={16} />
+            {d.tool.free}
+          </li>
+        </ul>
+      </div>
+    </header>
+
+    {
+      variants && (
+        <nav aria-label={nav ? nav.label[locale] : formatPairs ? d.tool.variantsFormatLabel : d.tool.variantsLabel} class="mt-5">
+          <ul class="flex flex-wrap gap-2" role="list">
+            <li>
+              <a
+                href={toolPath(tool, locale)}
+                class={`btn-sm ${!variant ? 'btn-primary' : 'btn-secondary'}`}
+                aria-current={!variant ? 'page' : undefined}
+              >
+                {nav ? nav.all[locale] : formatPairs ? d.tool.variantAllFormats : locale === 'vi' ? 'Tất cả cỡ' : 'All sizes'}
+              </a>
+            </li>
+            {variants.map((x) => (
+              <li>
+                <a
+                  href={variantHref(x)}
+                  class={`btn-sm ${variant === x.key ? 'btn-primary' : 'btn-secondary'}`}
+                  aria-current={variant === x.key ? 'page' : undefined}
+                >
+                  {x.label?.[locale] ?? `${x.key.replace('x', '×')} cm`}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
+    <section
+      id="tool-root"
+      class="mt-6 min-h-[22rem]"
+      aria-busy="true"
+      data-tool={tool.id}
+      data-locale={locale}
+      data-variant={variant}
+    >
+      <div class="card text-muted flex min-h-[22rem] items-center justify-center p-8 text-center">
+        <p class="js-only" data-loading>{d.tool.loading}</p>
+        <p class="no-js-only">{d.tool.noscript}</p>
+      </div>
+    </section>
+
+    <!-- Vị trí quảng cáo (nếu có sau này): CHỈ đặt ở đây, bên dưới khu vực kết quả, không đặt trên vùng thao tác. -->
+
+    <div class="mt-16 grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] print:hidden">
+      <article class="prose-fk min-w-0 [&>h2:first-child]:mt-0">
+        <Content />
+
+        <h2>{d.tool.faq}</h2>
+        {
+          fm.faq.map((f) => (
+            <>
+              <h3>{f.q}</h3>
+              <p>{f.a}</p>
+            </>
+          ))
+        }
+        <p class="text-muted mt-8 text-sm">{fmt(d.tool.updated, { date: updated })}</p>
+      </article>
+
+      <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        {
+          related.length > 0 && (
+            <section class="aside-card" aria-labelledby="related-title">
+              <h2 id="related-title" class="px-2 pt-1 pb-2 text-sm font-semibold">
+                {d.tool.related}
+              </h2>
+              <ul role="list">
+                {related.map((r) => (
+                  <li>
+                    <a href={toolPath(r, locale)} class="aside-link">
+                      <span class={`tone-${r.category} icon-tile`}>
+                        <Icon name={r.icon} size={17} />
+                      </span>
+                      <span class="min-w-0 flex-1">{r.name[locale]}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+        {
+          guides.length > 0 && (
+            <section class="aside-card" aria-labelledby="guides-title">
+              <h2 id="guides-title" class="px-2 pt-1 pb-2 text-sm font-semibold">
+                Hướng dẫn chi tiết
+              </h2>
+              <ul role="list">
+                {guides.map((g) => (
+                  <li>
+                    <a href={guidePath(guideSlug(g.id))} class="aside-link">
+                      <span class="bg-surface-2 text-muted icon-tile">
+                        <Icon name="info" size={17} />
+                      </span>
+                      <span class="min-w-0 flex-1">{g.data.h1}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+        <section class="aside-card bg-success-soft border-success/25" aria-labelledby="privacy-title">
+          <h2 id="privacy-title" class="text-success flex items-center gap-2 text-sm font-semibold">
+            <Icon name="shield" size={18} />
+            {d.tool.privacyTitle}
+          </h2>
+          <p class="text-ink mt-2 text-sm leading-relaxed">{d.tool.privacyText}</p>
+          <a href={STATIC_PATHS.privacy[locale]} class="mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-semibold">
+            {d.tool.privacyLink}
+            <Icon name="chevron" size={14} />
+          </a>
+        </section>
+        {
+          locale === 'vi' && (
+            <a href={DONATE_PATH} class="aside-card hover:border-primary/40 flex items-center gap-3 no-underline">
+              <span class="bg-primary-soft text-primary icon-tile">
+                <Icon name="gift" size={18} />
+              </span>
+              <span class="min-w-0 flex-1 text-sm">
+                <span class="text-ink block font-semibold">Thấy FastKit hữu ích?</span>
+                <span class="text-muted">Mời tác giả ly cà phê ☕</span>
+              </span>
+              <Icon name="chevron" size={14} />
+            </a>
+          )
+        }
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    import '../../client/tool.ts';
+  </script>
+</BaseLayout>

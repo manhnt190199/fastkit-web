@@ -1,0 +1,24 @@
+---
+import Icon from './Icon.astro';
+import { toolPath, type Locale, type Tool } from '@/tools/registry';
+
+interface Props {
+  tool: Tool;
+  locale: Locale;
+  headingLevel?: 'h2' | 'h3';
+}
+const { tool, locale, headingLevel = 'h3' } = Astro.props;
+const href = toolPath(tool, locale);
+const H = headingLevel;
+---
+
+<a href={href} class="tool-card" data-tool-card={tool.id}>
+  <span class={`tone-${tool.category} tool-card-icon`}>
+    <Icon name={tool.icon} size={20} />
+  </span>
+  <span class="min-w-0 flex-1">
+    <H class="tool-card-title">{tool.name[locale]}</H>
+    <span class="text-muted mt-1 line-clamp-1 block text-[0.8125rem] leading-snug sm:line-clamp-2 sm:text-sm">{tool.short[locale]}</span>
+  </span>
+  <Icon name="chevron" size={18} class="tool-card-arrow" />
+</a>

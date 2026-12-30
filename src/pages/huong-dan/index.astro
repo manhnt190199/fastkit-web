@@ -1,0 +1,74 @@
+---
+/** Danh sách bài hướng dẫn (chỉ tiếng Việt), nhóm theo danh mục của công cụ chính. */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import Icon from '@/components/Icon.astro';
+import { t } from '@/i18n';
+import { absoluteUrl } from '@/config/site';
+import { categoriesFor, getTool, homePath } from '@/tools/registry';
+import { GUIDES_PATH, guidePath, guideSlug } from '@/lib/guides';
+import { allGuides } from '@/lib/guides-data';
+
+const locale = 'vi' as const;
+const d = t(locale);
+const guides = await allGuides();
+const groups = categoriesFor(locale)
+  .map((c) => ({ c, items: guides.filter((g) => getTool(g.data.tools[0]!).category === c.id) }))
+  .filter((x) => x.items.length > 0);
+const crumbs = [{ name: d.breadcrumb.home, href: homePath(locale) }, { name: 'Hướng dẫn' }];
+const title = 'Hướng dẫn sử dụng công cụ online | FastKit';
+const description = 'Hướng dẫn từng bước: nén ảnh, ghép và nén PDF, chuyển Word sang PDF, cắt ảnh thẻ, tạo mã QR chuyển khoản và nhiều việc văn phòng khác.';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Hướng dẫn',
+    url: absoluteUrl(GUIDES_PATH),
+    inLanguage: 'vi',
+    hasPart: guides.map((g) => ({ '@type': 'Article', headline: g.data.h1, url: absoluteUrl(guidePath(guideSlug(g.id))) })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: absoluteUrl(c.href ?? GUIDES_PATH) })),
+  },
+];
+---
+
+<BaseLayout locale={locale} title={title} description={description} path={GUIDES_PATH} alternates={{ vi: GUIDES_PATH }} jsonLd={jsonLd}>
+  <div class="container-page pt-5">
+    <Breadcrumb items={crumbs} label={d.breadcrumb.label} />
+    <header class="mt-6 max-w-3xl">
+      <h1 class="page-title">Hướng dẫn sử dụng</h1>
+      <p class="page-lead">
+        Các bài hướng dẫn từng bước cho những việc hay gặp khi làm giấy tờ, hồ sơ và ảnh. Mọi công cụ trong bài chạy ngay trên trình duyệt, file
+        không tải lên máy chủ.
+      </p>
+    </header>
+    {
+      groups.map(({ c, items }) => (
+        <section class="mt-10" aria-labelledby={`g-${c.id}`}>
+          <h2 id={`g-${c.id}`} class="flex items-center gap-2 text-lg font-semibold">
+            <span class={`tone-${c.id} icon-tile`}>
+              <Icon name={c.icon} size={17} />
+            </span>
+            {c.name.vi}
+          </h2>
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2" role="list">
+            {items.map((g) => (
+              <li>
+                <a href={guidePath(guideSlug(g.id))} class="tool-card h-full">
+                  <span class="min-w-0 flex-1">
+                    <span class="tool-card-title block">{g.data.h1}</span>
+                    <span class="text-muted mt-1 line-clamp-2 block text-sm leading-snug">{g.data.description}</span>
+                  </span>
+                  <Icon name="chevron" size={18} class="tool-card-arrow" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>

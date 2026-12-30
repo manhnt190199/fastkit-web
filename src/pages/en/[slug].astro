@@ -1,0 +1,27 @@
+---
+/** English tool pages and category pages, generated from the registry. */
+import ToolPage from '@/components/pages/ToolPage.astro';
+import CategoryPage from '@/components/pages/CategoryPage.astro';
+import { TOOLS, categoriesFor, type Category, type Tool } from '@/tools/registry';
+
+export function getStaticPaths() {
+  const tools = TOOLS.filter((t) => t.slug.en).flatMap((tool) => [
+    { params: { slug: tool.slug.en! }, props: { kind: 'tool' as const, tool, variant: undefined } },
+    ...(tool.variants ?? [])
+      .filter((v) => v.slug.en)
+      .map((v) => ({ params: { slug: v.slug.en! }, props: { kind: 'tool' as const, tool, variant: v.key } })),
+  ]);
+  const cats = categoriesFor('en').map((category) => ({
+    params: { slug: category.slug.en },
+    props: { kind: 'category' as const, category },
+  }));
+  return [...tools, ...cats];
+}
+
+type Props =
+  | { kind: 'tool'; tool: Tool; variant?: string }
+  | { kind: 'category'; category: Category };
+const p = Astro.props;
+---
+
+{p.kind === 'tool' ? <ToolPage locale="en" tool={p.tool} variant={p.variant} /> : <CategoryPage locale="en" category={p.category} />}

@@ -1,0 +1,40 @@
+---
+/**
+ * Logo FastKit (biểu tượng + chữ) vẽ bằng SVG nội tuyến từ src/brand/marks.ts.
+ * Chữ dùng currentColor → tự đổi màu theo chế độ sáng/tối (text-ink).
+ */
+import {
+  BRAND,
+  ICON_BOX_D,
+  ICON_MARK_D,
+  LOGO_ICON_TRANSFORM,
+  LOGO_VIEWBOX,
+  WORDMARK_D,
+  WORDMARK_DOT,
+} from '@/brand/marks';
+
+interface Props {
+  href: string;
+  label: string;
+}
+const { href, label } = Astro.props;
+---
+
+<a href={href} class="text-ink hover:text-ink flex min-h-11 items-center no-underline" aria-label={label}>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox={LOGO_VIEWBOX}
+    width="125"
+    height="32"
+    class="h-8 w-auto"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <g transform={LOGO_ICON_TRANSFORM}>
+      <path fill={BRAND.orange} d={ICON_BOX_D}></path>
+      <path fill="#FFFFFF" d={ICON_MARK_D}></path>
+    </g>
+    <path fill="currentColor" d={WORDMARK_D}></path>
+    <circle cx={WORDMARK_DOT.cx} cy={WORDMARK_DOT.cy} r={WORDMARK_DOT.r} fill="currentColor"></circle>
+  </svg>
+</a>

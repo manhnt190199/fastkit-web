@@ -1,0 +1,2 @@
+Nunito — SIL Open Font License 1.1. Copyright 2014 The Nunito Project Authors (googlefonts/nunito).
+Dùng để nhúng vào PDF do các công cụ FastKit tạo ra (hỗ trợ tiếng Việt), tải từ chính máy chủ FastKit.

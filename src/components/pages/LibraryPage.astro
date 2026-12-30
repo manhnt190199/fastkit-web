@@ -1,0 +1,41 @@
+---
+/**
+ * Trang "Gần đây" / "Yêu thích". Dữ liệu chỉ nằm trên trình duyệt → luôn noindex, không vào sitemap.
+ * Nội dung do src/client/library.ts mount (Preact).
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { t } from '@/i18n';
+import { homePath, type Locale } from '@/tools/registry';
+import { LIBRARY_PATHS, type LibraryPageId } from '@/config/library-paths';
+
+interface Props {
+  locale: Locale;
+  view: LibraryPageId;
+}
+const { locale, view } = Astro.props;
+const d = t(locale);
+const l = d.library;
+const meta = {
+  recent: { title: l.recentTitle, h1: l.recentH1, desc: l.recentDesc, lead: l.recentLead },
+  favorites: { title: l.favTitle, h1: l.favH1, desc: l.favDesc, lead: l.favLead },
+}[view];
+---
+
+<BaseLayout locale={locale} title={meta.title} description={meta.desc} path={LIBRARY_PATHS[view][locale]} alternates={LIBRARY_PATHS[view]} noindex>
+  <div class="container-page pt-5">
+    <Breadcrumb items={[{ name: d.breadcrumb.home, href: homePath(locale) }, { name: meta.h1 }]} label={d.breadcrumb.label} />
+    <h1 class="page-title mt-4">{meta.h1}</h1>
+    <p class="page-lead">{meta.lead}</p>
+    <div class="border-line mt-8 border-t pt-8">
+      <div id="library-root" data-view={view} data-locale={locale} aria-busy="true">
+        <p class="text-muted" data-loading>{l.loading}</p>
+        <noscript><p>{d.tool.noscript}</p></noscript>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import '../../client/library.ts';
+</script>

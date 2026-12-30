@@ -1,0 +1,82 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ToolCard from '@/components/ToolCard.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import Icon from '@/components/Icon.astro';
+import { t, fmt } from '@/i18n';
+import { categoriesFor, categoryPath, homePath, toolsInCategory, type Category, type Locale } from '@/tools/registry';
+import { absoluteUrl } from '@/config/site';
+
+interface Props {
+  locale: Locale;
+  category: Category;
+}
+const { locale, category } = Astro.props;
+const d = t(locale);
+const path = categoryPath(category, locale);
+const tools = toolsInCategory(category.id, locale);
+const h1 = locale === 'vi' ? `Công cụ ${category.name.vi}` : `${category.name.en} tools`;
+const title = fmt(d.category.metaTitle, { name: category.name[locale] });
+const description = d.category.intro[category.id];
+
+const crumbs = [{ name: d.breadcrumb.home, href: homePath(locale) }, { name: h1 }];
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: d.breadcrumb.home, item: absoluteUrl(homePath(locale)) },
+      { '@type': 'ListItem', position: 2, name: h1, item: absoluteUrl(path) },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  locale={locale}
+  title={title}
+  description={description.length > 155 ? description.slice(0, 152) + '…' : description}
+  path={path}
+  alternates={{
+    vi: categoryPath(category, 'vi'),
+    ...(toolsInCategory(category.id, 'en').length > 0 ? { en: categoryPath(category, 'en') } : {}),
+  }}
+  ogImage={`/og/${locale}/category-${category.id}.png`}
+  jsonLd={jsonLd}
+>
+  <div class="container-page pt-5">
+    <Breadcrumb items={crumbs} label={d.breadcrumb.label} />
+    <header class="mt-4 mb-8 flex items-start gap-4">
+      <span class={`tone-${category.id} flex h-12 w-12 shrink-0 items-center justify-center rounded-xl`}>
+        <Icon name={category.icon} size={24} />
+      </span>
+      <div class="min-w-0">
+        <h1 class="page-title">{h1}</h1>
+        <p class="page-lead">{description}</p>
+        <p class="text-muted mt-2 text-sm font-medium">{fmt(d.category.toolsCount, { count: tools.length })}</p>
+      </div>
+    </header>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {tools.map((tool) => <ToolCard tool={tool} locale={locale} headingLevel="h2" />)}
+    </div>
+
+    <nav aria-labelledby="other-cats" class="mt-16">
+      <h2 id="other-cats" class="text-muted mb-3 text-sm font-semibold">{d.category.others}</h2>
+      <ul class="flex flex-wrap gap-2" role="list">
+        {
+          categoriesFor(locale).filter((c) => c.id !== category.id).map((c) => (
+            <li>
+              <a href={categoryPath(c, locale)} class="cat-chip">
+                <span class={`tone-${c.id} cat-chip-icon`}>
+                  <Icon name={c.icon} size={17} />
+                </span>
+                {c.name[locale]}
+                <span class="cat-chip-count">{toolsInCategory(c.id, locale).length}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</BaseLayout>

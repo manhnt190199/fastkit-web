@@ -1,0 +1,121 @@
+---
+import { GUIDES_PATH } from '@/lib/guides';
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { t } from '@/i18n';
+import { categoriesFor, categoryPath, homePath, toolsInCategory, type Locale } from '@/tools/registry';
+import { CONTACT_EMAIL, SUPPORT_EMAIL, ZALO_URL } from '@/config/site';
+import { LIBRARY_PATHS } from '@/config/library-paths';
+import { STATIC_PATHS } from '@/config/static-pages';
+
+interface Props {
+  locale: Locale;
+  /** Đường dẫn bản ngôn ngữ còn lại của trang hiện tại (nếu có). */
+  altPath?: string;
+}
+const { locale, altPath } = Astro.props;
+const d = t(locale);
+const other: Locale = locale === 'vi' ? 'en' : 'vi';
+const links = [
+  { href: LIBRARY_PATHS.favorites[locale], label: d.nav.favorites, nofollow: true },
+  { href: LIBRARY_PATHS.recent[locale], label: d.nav.recent, nofollow: true },
+  ...(locale === 'vi' ? [{ href: GUIDES_PATH, label: 'Hướng dẫn' }] : []),
+  { href: STATIC_PATHS.about[locale], label: d.footer.about },
+  { href: STATIC_PATHS.privacy[locale], label: d.footer.privacy },
+  { href: STATIC_PATHS.terms[locale], label: d.footer.terms },
+];
+const year = new Date().getFullYear();
+const contacts = [
+  CONTACT_EMAIL && {
+    label: d.footer.contactEmail,
+    text: CONTACT_EMAIL,
+    href: `mailto:${CONTACT_EMAIL}`,
+    ext: false,
+  },
+  SUPPORT_EMAIL && {
+    label: d.footer.supportEmail,
+    text: SUPPORT_EMAIL,
+    href: `mailto:${SUPPORT_EMAIL}`,
+    ext: false,
+  },
+  ZALO_URL && { label: 'Zalo', text: d.support.zaloFooter, href: ZALO_URL, ext: true },
+].filter((x) => !!x);
+---
+
+<footer class="border-line bg-surface mt-24 border-t print:hidden">
+  <div class="container-page grid gap-x-8 gap-y-8 py-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_1.5fr_0.8fr_1.25fr]">
+    <div class="max-w-sm space-y-3">
+      <Logo href={homePath(locale)} label="FastKit" />
+      <p class="text-muted text-sm leading-relaxed">{d.footer.tagline}</p>
+      <p class="border-line bg-success-soft text-success inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold">
+        <Icon name="shield" size={14} />
+        {d.footer.promise}
+      </p>
+    </div>
+    <nav aria-labelledby="footer-cats">
+      <h2 id="footer-cats" class="text-ink mb-2 text-sm font-semibold">
+        {d.nav.categories}
+      </h2>
+      <ul role="list" class="grid grid-cols-2 gap-x-6">
+        {categoriesFor(locale).map((c) => (
+          <li>
+            <a href={categoryPath(c, locale)} class="footer-link">
+              {c.name[locale]}
+              <span class="text-xs opacity-70">{toolsInCategory(c.id, locale).length}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <nav aria-labelledby="footer-about">
+      <h2 id="footer-about" class="text-ink mb-2 text-sm font-semibold">
+        FastKit
+      </h2>
+      <ul role="list" class="grid grid-cols-2 gap-x-4 sm:grid-cols-1">
+        {links.map((l) => (
+          <li>
+            <a href={l.href} class="footer-link" rel={l.nofollow ? 'nofollow' : undefined}>
+              {l.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    {contacts.length > 0 && (
+      <section aria-labelledby="footer-contact">
+        <h2 id="footer-contact" class="text-ink mb-2 text-sm font-semibold">
+          {d.footer.contact}
+        </h2>
+        <ul role="list">
+          {contacts.map((x) => (
+            <li>
+              <a
+                href={x.href}
+                class="footer-link flex-wrap gap-x-1"
+                {...(x.ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                <span>{x.label}:</span>
+                <span class="text-ink font-medium break-all">{x.text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+  <div class="border-line border-t">
+    <div class="container-page text-muted flex flex-wrap items-center justify-between gap-3 pt-4 pb-24 text-sm sm:pb-5">
+      <p>© {year} FastKit</p>
+      <a
+        href={altPath ?? homePath(other)}
+        hreflang={other}
+        lang={other}
+        class="footer-link"
+        aria-label={d.nav.switchLangLabel}
+      >
+        <Icon name="globe" size={16} />
+        {d.nav.switchLang}
+      </a>
+    </div>
+  </div>
+</footer>

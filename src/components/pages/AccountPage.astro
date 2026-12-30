@@ -1,0 +1,47 @@
+---
+/**
+ * Khung trang tài khoản (đăng nhập, đăng ký, tài khoản, xác nhận email, đặt lại mật khẩu).
+ * Luôn noindex. Nội dung do src/client/account.ts mount (Preact) — gọi API cùng origin.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { t } from '@/i18n';
+import { homePath, type Locale } from '@/tools/registry';
+import { ACCOUNT_PATHS, type AccountPageId } from '@/config/account-paths';
+
+interface Props {
+  locale: Locale;
+  view: AccountPageId;
+}
+const { locale, view } = Astro.props;
+const d = t(locale);
+const a = d.account;
+const meta = {
+  login: { title: a.loginTitle, h1: a.loginH1, desc: a.loginDesc },
+  register: { title: a.registerTitle, h1: a.registerH1, desc: a.registerDesc },
+  account: { title: a.accountTitle, h1: a.accountH1, desc: a.accountDesc },
+  verifyEmail: { title: a.verifyTitle, h1: a.verifyH1, desc: a.verifyDesc },
+  resetPassword: { title: a.resetTitle, h1: a.resetH1, desc: a.resetDesc },
+}[view];
+const showOptional = view === 'login' || view === 'register';
+---
+
+<BaseLayout locale={locale} title={meta.title} description={meta.desc} path={ACCOUNT_PATHS[view][locale]} alternates={ACCOUNT_PATHS[view]} noindex>
+  <div class="container-page pt-5 pb-4">
+    <Breadcrumb items={[{ name: d.breadcrumb.home, href: homePath(locale) }, { name: meta.h1 }]} label={d.breadcrumb.label} />
+    <div class="mx-auto mt-6 max-w-2xl">
+      <h1 class="page-title text-center">{meta.h1}</h1>
+      {showOptional && <p class="text-muted mx-auto mt-2 max-w-md text-center text-sm">{a.optional}</p>}
+    </div>
+  </div>
+  <div class="container-page">
+    <div id="account-root" data-view={view} data-locale={locale} aria-busy="true">
+      <p class="text-muted text-center" data-loading>{a.loading}</p>
+      <noscript><p class="text-center">{d.tool.noscript}</p></noscript>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import '../../client/account.ts';
+</script>

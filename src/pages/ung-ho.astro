@@ -1,0 +1,195 @@
+---
+/**
+ * Trang ủng hộ tác giả (chỉ tiếng Việt). QR VietQR dựng sẵn lúc build thành SVG (không cần JS để hiện),
+ * script nhỏ chỉ để: chọn mức gợi ý, sao chép số tài khoản, lưu ảnh QR. Không theo dõi ai đã ủng hộ.
+ */
+import { encode } from 'uqr';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import Icon from '@/components/Icon.astro';
+import { DONATE, DONATE_PATH, formatVnd, groupDigits } from '@/config/donate';
+import { buildVietQrPayload } from '@/lib/vn/vietqr';
+import { modulesToPath } from '@/tools/vietnam/vietqr/render';
+import { STATIC_PATHS } from '@/config/static-pages';
+import { GUIDES_PATH } from '@/lib/guides';
+
+const qrs = DONATE.amounts.map((amount) => {
+  const payload = buildVietQrPayload({
+    bin: DONATE.bin,
+    accountNumber: DONATE.account,
+    amount,
+    message: DONATE.message,
+  });
+  const { data } = encode(payload, { ecc: 'M', border: 2 });
+  return {
+    amount,
+    size: data.length,
+    path: modulesToPath(data),
+    key: amount == null ? 'free' : String(amount),
+  };
+});
+const account = groupDigits(DONATE.account);
+const title = 'Ủng hộ FastKit – mời tác giả ly cà phê | FastKit';
+const description =
+  'FastKit miễn phí, không cần đăng ký. Nếu công cụ giúp ích cho bạn, hãy ủng hộ tác giả qua mã QR chuyển khoản VietQR Techcombank. Hoàn toàn tự nguyện.';
+---
+
+<BaseLayout locale="vi" title={title} description={description} path={DONATE_PATH}>
+  <div class="container-page pt-5 pb-12">
+    <Breadcrumb items={[{ name: 'Trang chủ', href: '/' }, { name: 'Ủng hộ FastKit' }]} label="Đường dẫn" />
+
+    <header class="mx-auto mt-6 max-w-2xl text-center">
+      <span class="bg-primary-soft text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-2xl">
+        <Icon name="gift" size={28} />
+      </span>
+      <h1 class="page-title mt-4">Mời tác giả FastKit một ly cà phê ☕</h1>
+      <p class="text-muted mt-3 text-base leading-relaxed sm:text-lg">
+        FastKit miễn phí, không cần đăng ký và không tải file của bạn lên máy chủ. Mình tự làm và duy trì
+        trang này. Nếu một công cụ nào đó vừa giúp bạn tiết kiệm thời gian, một khoản ủng hộ nhỏ sẽ là động
+        lực rất lớn để FastKit có thêm nhiều công cụ hay.
+      </p>
+    </header>
+
+    <section
+      class="mx-auto mt-8 grid max-w-4xl gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+      aria-label="Thông tin chuyển khoản"
+    >
+      <div class="card flex flex-col items-center p-5 sm:p-6" data-donate>
+        <div class="seg" role="group" aria-label="Chọn số tiền">
+          {qrs.map((q, i) => (
+            <button type="button" data-amount={q.key} aria-pressed={i === 0 ? 'true' : 'false'}>
+              {q.amount == null ? 'Tuỳ tâm' : formatVnd(q.amount).replace(' đ', 'đ')}
+            </button>
+          ))}
+        </div>
+
+        <div class="mt-5 w-full max-w-[18rem] rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/5">
+          {qrs.map((q, i) => (
+            <svg
+              data-qr={q.key}
+              viewBox={`0 0 ${q.size} ${q.size}`}
+              class={`${i === 0 ? 'block' : 'hidden'} h-auto w-full`}
+              role="img"
+              aria-label={`Mã VietQR chuyển khoản ${DONATE.bank} ${account}${q.amount ? `, ${formatVnd(q.amount)}` : ''}`}
+              shape-rendering="crispEdges"
+            >
+              <rect width={q.size} height={q.size} fill="#fff" />
+              <path d={q.path} fill="#000" />
+            </svg>
+          ))}
+          <p class="mt-2 text-center text-sm font-semibold text-black" data-amount-label aria-live="polite">
+            Số tiền: tuỳ tâm
+          </p>
+        </div>
+
+        <p class="text-muted mt-3 text-center text-sm">
+          Mở app ngân hàng bất kỳ → <strong class="text-ink">Quét QR</strong>
+        </p>
+
+        <button type="button" class="btn-primary mt-4 w-full max-w-[18rem]" data-save-qr>
+          <Icon name="download" size={18} />
+          Lưu ảnh QR
+        </button>
+        <p class="text-muted mt-2 max-w-[18rem] text-center text-xs leading-relaxed">
+          Đang dùng điện thoại? Lưu ảnh, mở app ngân hàng → Quét QR → chọn ảnh từ thư viện.
+        </p>
+      </div>
+
+      <div class="card p-5 sm:p-6">
+        <h2 class="text-lg font-semibold">Hoặc chuyển khoản thủ công</h2>
+        <dl class="mt-4 space-y-4">
+          <div>
+            <dt class="text-muted text-sm">Ngân hàng</dt>
+            <dd class="mt-0.5 font-semibold">{DONATE.bank}</dd>
+          </div>
+          <div>
+            <dt class="text-muted text-sm">Chủ tài khoản</dt>
+            <dd class="mt-0.5 font-semibold">{DONATE.holder}</dd>
+          </div>
+          <div>
+            <dt class="text-muted text-sm">Số tài khoản</dt>
+            <dd class="mt-0.5 flex flex-wrap items-center gap-2">
+              <span class="text-xl font-bold tracking-wide tabular-nums">{account}</span>
+              <button type="button" class="btn-secondary min-h-9 px-3 text-sm" data-copy={DONATE.account}>
+                <Icon name="copy" size={16} />
+                <span data-copy-label>Sao chép</span>
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-muted text-sm">Nội dung (gợi ý)</dt>
+            <dd class="mt-0.5 flex flex-wrap items-center gap-2">
+              <span class="font-semibold">{DONATE.message}</span>
+              <button type="button" class="btn-secondary min-h-9 px-3 text-sm" data-copy={DONATE.message}>
+                <Icon name="copy" size={16} />
+                <span data-copy-label>Sao chép</span>
+              </button>
+            </dd>
+          </div>
+        </dl>
+        <p class="sr-only" aria-live="polite" data-copy-status></p>
+
+        <div class="bg-success-soft border-success/25 mt-6 rounded-xl border p-4 text-sm leading-relaxed">
+          <p class="text-success flex items-center gap-2 font-semibold">
+            <Icon name="shield" size={18} />
+            Hoàn toàn tự nguyện
+          </p>
+          <p class="mt-1.5">
+            Mọi công cụ vẫn miễn phí đầy đủ dù bạn có ủng hộ hay không. FastKit chỉ nhận ủng hộ qua đúng tài
+            khoản trên và <strong>không bao giờ</strong> nhắn tin, gọi điện đòi tiền hay nhờ chuyển khoản.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mx-auto mt-10 grid max-w-4xl gap-6 md:grid-cols-2">
+      <div>
+        <h2 class="text-lg font-semibold">Ủng hộ của bạn giúp gì?</h2>
+        <ul class="text-muted mt-3 space-y-2 text-sm leading-relaxed sm:text-base">
+          <li class="flex gap-2">
+            <Icon name="check" size={18} class="text-success mt-0.5 shrink-0" />
+            Trả chi phí máy chủ và tên miền để FastKit chạy nhanh, ổn định.
+          </li>
+          <li class="flex gap-2">
+            <Icon name="check" size={18} class="text-success mt-0.5 shrink-0" />
+            Có thêm thời gian làm công cụ mới và sửa lỗi bạn báo.
+          </li>
+          <li class="flex gap-2">
+            <Icon name="check" size={18} class="text-success mt-0.5 shrink-0" />
+            Giữ FastKit miễn phí, không bắt đăng ký, không tải file của bạn lên mạng.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="text-lg font-semibold">Chưa tiện ủng hộ? Vẫn giúp được nhiều!</h2>
+        <ul class="text-muted mt-3 space-y-2 text-sm leading-relaxed sm:text-base">
+          <li class="flex gap-2">
+            <Icon name="link" size={18} class="text-primary mt-0.5 shrink-0" />
+            Chia sẻ FastKit cho bạn bè, đồng nghiệp đang cần.
+          </li>
+          <li class="flex gap-2">
+            <Icon name="chat" size={18} class="text-primary mt-0.5 shrink-0" />
+            <span>
+              Góp ý, báo lỗi hoặc đề xuất công cụ mới qua trang <a href={STATIC_PATHS.about.vi}>Giới thiệu</a>
+              .
+            </span>
+          </li>
+          <li class="flex gap-2">
+            <Icon name="info" size={18} class="text-primary mt-0.5 shrink-0" />
+            <span>
+              Xem các <a href={GUIDES_PATH}>bài hướng dẫn</a> để dùng công cụ hiệu quả hơn.
+            </span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <p class="text-muted mx-auto mt-10 max-w-2xl text-center text-base">
+      Cảm ơn bạn rất nhiều vì đã dùng FastKit ❤️
+    </p>
+  </div>
+
+  <script>
+    import '../client/donate.ts';
+  </script>
+</BaseLayout>

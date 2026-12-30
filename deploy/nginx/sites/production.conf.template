@@ -1,0 +1,70 @@
+# =============================================================================
+# FastKit — server block PRODUCTION. ĐÂY LÀ MẪU: fastkit-apply-nginx thay __FK_DOMAIN__
+# bằng FK_DOMAIN trong /etc/fastkit/fastkit.conf (không hardcode domain trong repo).
+#
+# Luồng chuẩn hoá: mọi biến thể đều 301 về https://__FK_DOMAIN__<giữ nguyên path>
+#   http://IP/...            → https://__FK_DOMAIN__/...
+#   http://(www.)domain/...  → https://__FK_DOMAIN__/...
+#   https://www.domain/...   → https://__FK_DOMAIN__/...
+#   https://IP (không SNI hợp lệ) → từ chối bắt tay TLS (không lộ chứng chỉ)
+# Chứng chỉ: /etc/letsencrypt/live/__FK_DOMAIN__/ (certbot certonly --webroot, xem GO-LIVE.md).
+# =============================================================================
+
+# ── Cổng 80: chỉ phục vụ xác minh Let's Encrypt, còn lại chuyển sang HTTPS ──
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    server_tokens off;
+
+    include /etc/nginx/fastkit/acme-challenge.conf;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 301 https://__FK_DOMAIN__$request_uri;
+    }
+}
+
+# ── Cổng 443, host lạ (IP, domain khác trỏ nhầm): từ chối bắt tay TLS ──
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    http2 on;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+# ── https://www.domain → https://domain ──
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name www.__FK_DOMAIN__;
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/__FK_DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__FK_DOMAIN__/privkey.pem;
+    include /etc/nginx/fastkit/tls.conf;
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+
+    return 301 https://__FK_DOMAIN__$request_uri;
+}
+
+# ── Site chính ──
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name __FK_DOMAIN__;
+
+    ssl_certificate     /etc/letsencrypt/live/__FK_DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__FK_DOMAIN__/privkey.pem;
+    include /etc/nginx/fastkit/tls.conf;
+
+    include /etc/nginx/fastkit/site-common.conf;
+}

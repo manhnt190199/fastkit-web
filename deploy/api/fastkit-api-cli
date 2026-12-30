@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# FastKit — công cụ quản trị API (chạy bằng sudo). Cài vào /usr/local/sbin/fastkit-api-cli.
+#   sudo fastkit-api-cli create-admin <email> [tên]
+#   sudo fastkit-api-cli make-admin <email> | revoke-admin <email> | set-password <email>
+#   sudo fastkit-api-cli disable <email> | enable <email> | list-admins
+set -Eeuo pipefail
+[[ $EUID -eq 0 ]] || { echo "[LỖI] Cần chạy bằng sudo." >&2; exit 1; }
+DB_PATH=$(grep -E '^DB_PATH=' /etc/fastkit/api.env 2>/dev/null | tail -n1 | cut -d= -f2-)
+export DB_PATH=${DB_PATH:-/var/lib/fastkit-api/fastkit.db}
+[[ -d $(dirname "$DB_PATH") ]] || { echo "[LỖI] Chưa có CSDL — dịch vụ fastkit-api đã chạy lần nào chưa?" >&2; exit 1; }
+# Chạy bằng user của dịch vụ để file CSDL (và -wal/-shm) luôn đúng chủ sở hữu.
+exec runuser -u fastkit-api -- /usr/bin/node /opt/fastkit-api/current/cli.mjs "$@"

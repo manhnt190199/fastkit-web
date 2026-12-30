@@ -1,0 +1,299 @@
+---
+/**
+ * Header dùng chung.
+ * - Màn hình ≥ 1024px: logo · "Công cụ" (mega menu: mỗi danh mục kèm 5 công cụ đầu) · tìm kiếm · Yêu thích ·
+ *   Gần đây (icon + chữ, cho dễ nhận biết) · ngôn ngữ · tài khoản · sáng/tối.
+ * - Nhỏ hơn: logo · tìm kiếm · tài khoản · nút menu (panel: danh mục, Yêu thích, Gần đây, ngôn ngữ, sáng/tối).
+ * Menu là <details data-menu> → src/client/app.ts đóng khi bấm ra ngoài / Esc. Không có script inline.
+ * Cả hai panel neo theo khung header (div.relative) → không tràn mép màn hình.
+ */
+import { GUIDES_PATH } from '@/lib/guides';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { t, fmt } from '@/i18n';
+import {
+  categoriesFor,
+  categoryPath,
+  homePath,
+  toolPath,
+  toolsInCategory,
+  type Locale,
+} from '@/tools/registry';
+import { ACCOUNT_PATHS } from '@/config/account-paths';
+import { LIBRARY_PATHS } from '@/config/library-paths';
+
+interface Props {
+  locale: Locale;
+  /** Đường dẫn bản ngôn ngữ còn lại của trang hiện tại (nếu có). */
+  altPath?: string;
+}
+const { locale, altPath } = Astro.props;
+const d = t(locale);
+const other: Locale = locale === 'vi' ? 'en' : 'vi';
+const langHref = altPath ?? homePath(other);
+const library = [
+  { href: LIBRARY_PATHS.favorites[locale], label: d.nav.favorites, icon: 'star' },
+  { href: LIBRARY_PATHS.recent[locale], label: d.nav.recent, icon: 'clock' },
+];
+const here = Astro.url.pathname.replace(/\.html$/, '');
+/** Mục Hướng dẫn chỉ có tiếng Việt. */
+const guidesHref = locale === 'vi' ? GUIDES_PATH : null;
+/** Số công cụ hiện trong mỗi cột của mega menu. */
+const MEGA_TOOLS = 5;
+const cats = categoriesFor(locale).map((c) => {
+  const tools = toolsInCategory(c.id, locale);
+  return { c, href: categoryPath(c, locale), count: tools.length, top: tools.slice(0, MEGA_TOOLS) };
+});
+---
+
+<header class="site-header print:hidden">
+  <div class="container-page relative flex h-16 items-center gap-1 sm:gap-2">
+    <Logo href={homePath(locale)} label={`FastKit — ${d.nav.home}`} />
+
+    <!-- Desktop: mega menu -->
+    <nav aria-label={d.nav.categories} class="ml-4 hidden items-center gap-1 lg:flex">
+      <details data-menu>
+        <summary class="nav-trigger list-none [&::-webkit-details-marker]:hidden">
+          {d.nav.tools}
+          <Icon name="chevron-down" size={16} class="nav-chevron text-muted" />
+        </summary>
+        <div class="pop-panel absolute top-[calc(100%+0.25rem)] left-6 max-h-[calc(100dvh-5rem)] w-[min(66rem,calc(100%-3rem))] overflow-y-auto p-3">
+          <ul class={`grid gap-1 ${cats.length % 4 === 0 ? 'grid-cols-4' : 'grid-cols-3'}`} role="list">
+            {cats.map(({ c, href, count, top }) => (
+              <li class="rounded-xl p-2">
+                <a href={href} class="menu-link">
+                  <span class={`tone-${c.id} icon-tile`}>
+                    <Icon name={c.icon} size={17} />
+                  </span>
+                  <span class="font-semibold">{c.name[locale]}</span>
+                  <span class="text-muted ml-auto text-xs font-medium">{count}</span>
+                </a>
+                <ul class="mt-0.5 ml-[2.875rem]" role="list">
+                  {top.map((tool) => (
+                    <li>
+                      <a href={toolPath(tool, locale)} class="mega-tool">
+                        {tool.name[locale]}
+                      </a>
+                    </li>
+                  ))}
+                  {count > top.length && (
+                    <li>
+                      <a href={href} class="mega-tool text-primary hover:text-primary-hover font-semibold">
+                        {fmt(d.nav.viewAllCount, { count })} →
+                      </a>
+                    </li>
+                  )}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <div class="border-line mt-2 flex flex-wrap gap-1 border-t px-2 pt-3">
+            {library.map((x) => (
+              <a href={x.href} rel="nofollow" class="btn-ghost btn-sm text-muted">
+                <Icon name={x.icon} size={16} />
+                {x.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </details>
+      {guidesHref && (
+        <a
+          href={guidesHref}
+          class="nav-trigger"
+          aria-current={here.startsWith(guidesHref) ? 'page' : undefined}
+        >
+          Hướng dẫn
+        </a>
+      )}
+    </nav>
+
+    <div class="flex-1"></div>
+
+    <button
+      type="button"
+      class="header-search min-w-11 px-2 sm:min-w-44 sm:justify-start sm:px-3 xl:min-w-60"
+      data-search-open
+      aria-haspopup="dialog"
+      aria-label={d.nav.search}
+    >
+      <Icon name="search" size={18} />
+      <span class="hidden flex-1 text-left text-sm sm:inline">{d.nav.search}</span>
+      <kbd
+        class="border-line bg-surface-2 hidden rounded-md border px-1.5 font-sans text-[0.6875rem] font-medium lg:inline"
+        data-kbd
+      >
+        {d.nav.searchShortcut}
+      </kbd>
+    </button>
+
+    <div class="hidden items-center lg:flex">
+      {library.map((x) => (
+        <a
+          href={x.href}
+          rel="nofollow"
+          class="btn-ghost text-muted hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:text-ink gap-1.5 px-2.5 text-sm"
+          aria-current={here === x.href ? 'page' : undefined}
+        >
+          <Icon name={x.icon} size={18} />
+          {x.label}
+        </a>
+      ))}
+      <a
+        href={langHref}
+        hreflang={other}
+        lang={other}
+        class="btn-ghost text-muted hover:text-ink px-2.5 text-sm"
+        data-lang-switch
+      >
+        <Icon name="globe" size={18} />
+        {other.toUpperCase()}
+        <!-- Tên truy cập bắt đầu bằng chữ hiển thị "EN"/"VI" (WCAG 2.5.3 label in name) -->
+        <span class="sr-only"> — {d.nav.switchLangLabel}</span>
+      </a>
+    </div>
+
+    <a
+      href={ACCOUNT_PATHS.login[locale]}
+      class="btn-ghost px-2 text-sm sm:px-3"
+      aria-label={d.nav.signIn}
+      data-account
+      data-account-href={ACCOUNT_PATHS.account[locale]}
+      data-account-text={d.nav.account}
+      rel="nofollow"
+    >
+      <span data-account-icon>
+        <Icon name="user" />
+      </span>
+      <span
+        class="bg-primary text-on-primary flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold"
+        data-account-avatar
+        aria-hidden="true"
+        hidden
+      ></span>
+      <span class="hidden max-w-32 truncate xl:inline" data-account-label>
+        {d.nav.signIn}
+      </span>
+    </a>
+
+    <button
+      type="button"
+      class="btn-icon text-muted hover:text-ink hidden lg:inline-flex"
+      data-theme-toggle
+      aria-pressed="false"
+      aria-label={d.nav.themeToggle}
+    >
+      <Icon name="moon" class="dark:hidden" />
+      <Icon name="sun" class="hidden dark:block" />
+    </button>
+
+    <!-- Điện thoại / máy tính bảng: menu -->
+    <details class="lg:hidden" data-menu>
+      <summary
+        class="btn-icon list-none [&::-webkit-details-marker]:hidden"
+        aria-label={d.nav.menu}
+        data-label-open={d.nav.menu}
+        data-label-close={d.nav.menuClose}
+      >
+        <Icon name="menu" class="hamburger-open" />
+        <Icon name="x" class="hamburger-close" />
+      </summary>
+      <div class="pop-panel absolute inset-x-2 top-[calc(100%+0.375rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto p-3 sm:left-auto sm:w-96">
+        <p class="text-muted px-2.5 pt-1 pb-2 text-xs font-semibold tracking-wide uppercase">
+          {d.nav.categories}
+        </p>
+        <ul class="grid grid-cols-1 gap-0.5 min-[420px]:grid-cols-2" role="list">
+          {cats.map(({ c, href, count }) => (
+            <li>
+              <a href={href} class="menu-link">
+                <span class={`tone-${c.id} icon-tile`}>
+                  <Icon name={c.icon} size={17} />
+                </span>
+                <span class="min-w-0 flex-1 truncate">{c.name[locale]}</span>
+                <span class="text-muted text-xs">{count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <ul class="border-line mt-2 grid grid-cols-2 gap-0.5 border-t pt-2" role="list">
+          {library.map((x) => (
+            <li>
+              <a
+                href={x.href}
+                rel="nofollow"
+                class="menu-link"
+                aria-current={here === x.href ? 'page' : undefined}
+              >
+                <span class="bg-surface-2 text-muted icon-tile">
+                  <Icon name={x.icon} size={17} />
+                </span>
+                {x.label}
+              </a>
+            </li>
+          ))}
+          {guidesHref && (
+            <li>
+              <a
+                href={guidesHref}
+                class="menu-link"
+                aria-current={here.startsWith(guidesHref) ? 'page' : undefined}
+              >
+                <span class="bg-surface-2 text-muted icon-tile">
+                  <Icon name="info" size={17} />
+                </span>
+                Hướng dẫn
+              </a>
+            </li>
+          )}
+        </ul>
+        <div class="border-line mt-2 flex items-center gap-2 border-t pt-3">
+          <a
+            href={langHref}
+            hreflang={other}
+            lang={other}
+            class="btn-secondary btn-sm flex-1"
+            aria-label={d.nav.switchLangLabel}
+          >
+            <Icon name="globe" size={16} />
+            {d.nav.switchLang}
+          </a>
+          <button type="button" class="btn-secondary btn-sm flex-1" data-theme-toggle aria-pressed="false">
+            <Icon name="moon" size={16} class="dark:hidden" />
+            <Icon name="sun" size={16} class="hidden dark:block" />
+            {d.nav.themeLabel}
+          </button>
+        </div>
+      </div>
+    </details>
+  </div>
+</header>
+
+<dialog
+  id="search-dialog"
+  class="bg-surface text-ink border-line m-0 mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-xl rounded-[var(--radius-panel)] border p-0 shadow-[var(--fk-shadow-lg)]"
+  aria-label={d.nav.search}
+  data-locale={locale}
+  data-no-results={d.home.noResults}
+>
+  <form method="dialog" class="search-bar border-line flex items-center gap-2 border-b px-4" role="search">
+    <Icon name="search" class="text-muted shrink-0" />
+    <label for="search-input" class="sr-only">
+      {d.nav.search}
+    </label>
+    <input
+      id="search-input"
+      type="search"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder={d.home.searchPlaceholder}
+      class="min-h-14 w-full bg-transparent text-lg outline-none"
+      aria-controls="search-results"
+    />
+    <button type="submit" class="btn-icon text-muted" value="close" aria-label={d.langSuggest.dismiss}>
+      <Icon name="x" />
+    </button>
+  </form>
+  <!-- Trình đọc màn hình chỉ nghe số kết quả (không đọc lại cả danh sách mỗi lần gõ). -->
+  <p id="search-status" class="sr-only" role="status" data-template={d.home.resultsCount}></p>
+  <ul id="search-results" class="max-h-[60vh] overflow-y-auto p-2" role="list"></ul>
+</dialog>

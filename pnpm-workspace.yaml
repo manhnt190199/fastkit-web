@@ -1,0 +1,21 @@
+# Cấu hình pnpm (pnpm 10)
+# Chỉ cài phiên bản đã phát hành ít nhất 1 ngày: giảm rủi ro gói bị chiếm quyền rồi phát hành bản độc hại.
+minimumReleaseAge: 1440
+# pnpm 10 mặc định KHÔNG chạy script postinstall. Chỉ cho phép các gói cần thiết dưới đây.
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+# Ép bản đã vá cho phụ thuộc của pptx-preview (công cụ PowerPoint sang PDF):
+#  - echarts < 6.1.0: lỗi XSS (vẽ biểu đồ trong slide) — CSP script-src 'self' đã chặn, vẫn nâng cho chắc.
+#  - uuid < 11.1.1: thiếu kiểm tra biên ở v3/v5/v6 (pptx-preview chỉ dùng v4).
+overrides:
+  echarts: ^6.1.0
+  uuid: ^11.1.1
+# Bỏ qua lỗ hổng đã xem xét, không ảnh hưởng FastKit:
+#  - domutils <= 4.0.2 (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr: tốn CPU với HTML lồng sâu): chỉ nằm trong
+#    @astrojs/preact > @preact/preset-vite > vite-prerender-plugin, plugin này TẮT (prerender.enabled = false),
+#    không chạy lúc build và không có trên site/API. Bỏ dòng này khi css-select dùng domutils >= 4.1.0.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr

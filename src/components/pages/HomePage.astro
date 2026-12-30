@@ -1,0 +1,347 @@
+---
+/**
+ * Trang chủ (thiết kế 2026-12, docs/REDESIGN-2026-12.md):
+ *   Hero (H1 = slogan · lead mô tả · tìm kiếm · "Phổ biến" · thả file)
+ *   → thanh danh mục → [gợi ý theo file · kết quả tìm · Yêu thích · Gần đây] → các nhóm công cụ → Vì sao chọn FastKit.
+ * Các id (home-search, home-drop, home-file, drop-suggest, search-section, favorites, recent, all-tools…)
+ * được src/client/home.ts dùng — giữ nguyên.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ToolCard from '@/components/ToolCard.astro';
+import Icon from '@/components/Icon.astro';
+import { t, fmt, accentParts } from '@/i18n';
+import {
+  ARCHIVE_KINDS,
+  AUDIO_KINDS,
+  categoriesFor,
+  FONT_KINDS,
+  OFFICE_KINDS,
+  TOOL_COUNT,
+  TOOLS,
+  VIDEO_KINDS,
+  categoryPath,
+  hasLocale,
+  toolPath,
+  toolsInCategory,
+  type Locale,
+} from '@/tools/registry';
+import { absoluteUrl, SITE_NAME } from '@/config/site';
+import { acceptAttr } from '@/lib/security/magic-bytes';
+import { LIBRARY_PATHS } from '@/config/library-paths';
+import { GUIDES_PATH, guidePath, guideSlug } from '@/lib/guides';
+import { allGuides } from '@/lib/guides-data';
+import { STATIC_PATHS } from '@/config/static-pages';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const d = t(locale);
+// Trang chủ dẫn tới 6 bài hướng dẫn mới nhất (chỉ tiếng Việt): Google tìm thấy bài mới nhanh hơn.
+const latestGuides = locale === 'vi' ? (await allGuides()).slice(0, 6) : [];
+const path = locale === 'vi' ? '/' : '/en';
+// Số công cụ đếm TỰ ĐỘNG từ registry (không ghi tay).
+const count = TOOL_COUNT;
+/** Số công cụ hiện sẵn mỗi danh mục ở trang chủ; phần còn lại nằm trong <details> (vẫn có trong DOM cho ô tìm kiếm). */
+const SHOW = 8;
+/** Lối tắt dưới ô tìm kiếm: công cụ được chọn thủ công (không phải số liệu thống kê). */
+const POPULAR = ['merge-pdf', 'compress-pdf', 'pdf-to-word', 'word-to-pdf', 'compress-image', 'heic-to-jpg'];
+const popular = POPULAR.map((id) => TOOLS.find((x) => x.id === id)).filter(
+  (x) => !!x && hasLocale(x, locale),
+) as typeof TOOLS;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: SITE_NAME,
+    url: absoluteUrl('/'),
+    logo: absoluteUrl('/icons/icon-512.png'),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    // Tên site hiển thị trên Google: thêm tên miền làm tên thay thế để phân biệt với các dự án khác tên "FastKit".
+    alternateName: [new URL(absoluteUrl('/')).hostname],
+    url: absoluteUrl(path),
+    inLanguage: locale,
+  },
+];
+const grid = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+---
+
+<BaseLayout
+  locale={locale}
+  title={d.home.title}
+  description={d.home.description}
+  path={path}
+  alternates={{ vi: '/', en: '/en' }}
+  ogImage={`/og/${locale}/home.png`}
+  jsonLd={jsonLd}
+>
+  <section class="home-hero">
+    <div class="container-page pt-12 pb-12 text-center sm:pt-20 sm:pb-16">
+      <!-- Slogan thương hiệu (docs/brand) là H1; phần [nhấn] màu cam. -->
+      <h1 class="hero-title mx-auto max-w-4xl">
+        {accentParts(d.home.slogan).map((p) =>
+          p.accent ? <span class="text-primary">{p.text}</span> : p.text,
+        )}
+      </h1>
+      <p class="text-muted mx-auto mt-5 max-w-2xl text-base sm:text-lg">{fmt(d.home.heroLead, { count })}</p>
+
+      <div class="relative mx-auto mt-8 max-w-2xl text-left">
+        <label for="home-search" class="sr-only">
+          {d.nav.search}
+        </label>
+        <Icon
+          name="search"
+          size={22}
+          class="text-muted pointer-events-none absolute top-1/2 left-4.5 -translate-y-1/2"
+        />
+        <input
+          id="home-search"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder={d.home.searchPlaceholder}
+          class="hero-search"
+          aria-controls="search-section"
+        />
+        <kbd
+          class="border-line bg-surface-2 text-muted absolute top-1/2 right-4 hidden -translate-y-1/2 rounded-md border px-1.5 font-sans text-xs font-medium sm:inline"
+          data-kbd
+        >
+          {d.nav.searchShortcut}
+        </kbd>
+      </div>
+
+      <div class="mx-auto mt-4 flex max-w-2xl flex-wrap items-center justify-center gap-2">
+        <span class="text-muted text-sm">{d.home.popular}</span>
+        {popular.map((tool, i) => (
+          <a href={toolPath(tool, locale)} class={`quick-link ${i >= 4 ? 'max-sm:hidden' : ''}`}>
+            {tool.name[locale]}
+          </a>
+        ))}
+      </div>
+
+      <div id="home-drop" class="js-only drop-area mx-auto mt-6 max-w-2xl px-4 py-4 text-left">
+        <div class="flex flex-col items-center gap-3 sm:flex-row">
+          <span class="bg-primary-soft text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+            <Icon name="upload" size={22} />
+          </span>
+          <p class="min-w-0 flex-1 text-center text-sm sm:text-left">
+            <span class="block font-semibold">{d.home.dropTitle}</span>
+            <span class="text-muted">{d.home.dropHint}</span>
+          </p>
+          <button type="button" class="btn-secondary btn-sm shrink-0">
+            {d.home.dropButton}
+          </button>
+          <input
+            id="home-file"
+            type="file"
+            multiple
+            class="sr-only"
+            tabindex="-1"
+            aria-hidden="true"
+            accept={acceptAttr([
+              'pdf',
+              'jpeg',
+              'png',
+              'webp',
+              'gif',
+              'bmp',
+              'avif',
+              'heic',
+              'svg',
+              ...OFFICE_KINDS,
+              ...AUDIO_KINDS,
+              ...VIDEO_KINDS,
+              ...ARCHIVE_KINDS,
+              ...FONT_KINDS,
+              'epub',
+            ])}
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container-page">
+    <nav aria-label={d.home.browse} class="mt-8">
+      <ul class="chip-bar" role="list">
+        {categoriesFor(locale).map((c) => (
+          <li>
+            <a href={`#cat-${c.id}`} class="cat-chip">
+              <span class={`tone-${c.id} cat-chip-icon`}>
+                <Icon name={c.icon} size={17} />
+              </span>
+              {c.name[locale]}
+              <span class="cat-chip-count">{toolsInCategory(c.id, locale).length}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="mt-10 space-y-14">
+      <!-- Trình đọc màn hình: chỉ đọc 1 câu tóm tắt (số kết quả / tiêu đề gợi ý), không đọc lại cả lưới thẻ. -->
+      <p id="home-status" class="sr-only" role="status" data-template={d.home.resultsCount}></p>
+
+      <section
+        id="drop-suggest"
+        hidden
+        data-template={d.home.suggestFor}
+        data-too-large={d.home.fileTooLarge}
+      >
+        <h2 class="section-title mb-4" data-title></h2>
+        <p class="text-muted" data-empty hidden>
+          {d.home.noSuggest}
+        </p>
+        <div class={grid} data-grid></div>
+      </section>
+
+      <section id="search-section" hidden>
+        <h2 class="section-title mb-4">{d.home.results}</h2>
+        <p id="search-empty" class="text-muted" hidden data-template={d.home.noResults}></p>
+        <div class={grid} data-grid></div>
+      </section>
+
+      <section id="favorites" hidden>
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <h2 class="section-title flex items-center gap-2">
+            <Icon name="star" class="text-accent" />
+            {d.home.favorites}
+          </h2>
+          <a href={LIBRARY_PATHS.favorites[locale]} rel="nofollow" class="btn-ghost btn-sm text-primary">
+            {d.library.viewAll} →
+          </a>
+        </div>
+        <div class={grid} data-grid></div>
+      </section>
+
+      <section id="recent" hidden>
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <h2 class="section-title flex items-center gap-2">
+            <Icon name="clock" class="text-muted" />
+            {d.home.recent}
+          </h2>
+          <span class="flex items-center gap-1">
+            <button id="clear-recent" type="button" class="btn-ghost btn-sm text-muted">
+              {d.home.clearRecent}
+            </button>
+            <a href={LIBRARY_PATHS.recent[locale]} rel="nofollow" class="btn-ghost btn-sm text-primary">
+              {d.library.viewAll} →
+            </a>
+          </span>
+        </div>
+        <div class={grid} data-grid></div>
+      </section>
+
+      <div id="all-tools" class="space-y-16">
+        {categoriesFor(locale).map((c) => {
+          const tools = toolsInCategory(c.id, locale);
+          return (
+            <section aria-labelledby={`cat-${c.id}`}>
+              <div class="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <div class="min-w-0 max-w-2xl">
+                  <h2 id={`cat-${c.id}`} class="section-title flex items-center gap-3">
+                    <span class={`tone-${c.id} flex h-9 w-9 shrink-0 items-center justify-center rounded-xl`}>
+                      <Icon name={c.icon} size={19} />
+                    </span>
+                    {c.name[locale]}
+                  </h2>
+                  <p class="text-muted mt-2 hidden text-sm sm:line-clamp-2">{d.category.intro[c.id]}</p>
+                </div>
+                <a
+                  href={categoryPath(c, locale)}
+                  class="btn-ghost btn-sm text-primary hover:text-primary-hover"
+                >
+                  {fmt(d.category.toolsCount, { count: tools.length })}
+                  <Icon name="chevron" size={16} />
+                </a>
+              </div>
+              <div class={grid}>
+                {tools.slice(0, SHOW).map((tool) => (
+                  <ToolCard tool={tool} locale={locale} />
+                ))}
+              </div>
+              {tools.length > SHOW && (
+                <details class="more-tools mt-3">
+                  <summary class="btn-ghost btn-sm text-primary cursor-pointer">
+                    <Icon name="chevron" size={16} class="more-icon transition-transform" />
+                    <span data-more>{fmt(d.home.showMore, { count: tools.length - SHOW })}</span>
+                    <span data-less>{d.home.showLess}</span>
+                  </summary>
+                  <div class={`mt-3 ${grid}`}>
+                    {tools.slice(SHOW).map((tool) => (
+                      <ToolCard tool={tool} locale={locale} />
+                    ))}
+                  </div>
+                </details>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+
+    {latestGuides.length > 0 && (
+      <section aria-labelledby="guides-title" class="mt-16">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="guides-title" class="section-title">
+            Hướng dẫn mới
+          </h2>
+          <a href={GUIDES_PATH} class="text-sm font-medium">
+            Xem tất cả
+          </a>
+        </div>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list">
+          {latestGuides.map((g) => (
+            <li>
+              <a href={guidePath(guideSlug(g.id))} class="tool-card h-full">
+                <span class="min-w-0 flex-1">
+                  <span class="tool-card-title block">{g.data.h1}</span>
+                  <span class="text-muted mt-1 line-clamp-2 block text-sm leading-snug">
+                    {g.data.description}
+                  </span>
+                </span>
+                <Icon name="chevron" size={18} class="tool-card-arrow" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section aria-labelledby="why-title" class="mt-24">
+      <div class="mx-auto max-w-2xl text-center">
+        <h2 id="why-title" class="section-title sm:text-3xl">
+          {d.home.why.title}
+        </h2>
+        <p class="text-muted mt-3 sm:text-lg">{d.home.why.lead}</p>
+      </div>
+      <ul class="mt-10 grid gap-4 md:grid-cols-3" role="list">
+        {d.home.why.items.map((x) => (
+          <li class="value-card">
+            <span class="value-icon">
+              <Icon name={x.icon} size={22} />
+            </span>
+            <h3 class="mt-4 text-lg font-semibold">{x.title}</h3>
+            <p class="text-muted mt-2 text-[0.9375rem] leading-relaxed">{x.text}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-6 text-center">
+        <a href={STATIC_PATHS.privacy[locale]} class="inline-flex min-h-11 items-center gap-1 font-semibold">
+          {d.home.why.privacyLink}
+          <Icon name="chevron" size={16} />
+        </a>
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import '../../client/home.ts';
+  </script>
+</BaseLayout>

@@ -1,0 +1,50 @@
+# Kiểm tra tự động mỗi lần push / pull request: hardcode domain, lint, typecheck, test,
+# audit, build, verify-build. CI KHÔNG deploy — deploy chạy trên server bằng deploy/deploy.sh.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Build kiểm tra ở chế độ staging với URL giả (không phải domain thật).
+      PUBLIC_SITE_URL: http://localhost:4321
+      SITE_ENV: staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+
+  # Build thử ở chế độ production để chắc chắn cấu hình production hợp lệ (https, sitemap, không noindex).
+  production-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PUBLIC_SITE_URL: https://example.com
+      SITE_ENV: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build && pnpm run verify

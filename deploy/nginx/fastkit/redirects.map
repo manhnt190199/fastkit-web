@@ -1,0 +1,5 @@
+# =============================================================================
+# FastKit — bảng redirect 301 cho slug đã đổi.
+# SINH TỰ ĐỘNG từ src/config/redirects.ts bằng `pnpm run gen:redirects`. KHÔNG sửa tay.
+# Định dạng mỗi dòng:   /slug-cu   /slug-moi;
+# =============================================================================

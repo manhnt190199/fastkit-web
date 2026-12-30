@@ -1,0 +1,69 @@
+---
+/** Trang tĩnh song ngữ: Giới thiệu, Quyền riêng tư, Điều khoản (nội dung ở src/content/pages). */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { getEntry, render } from 'astro:content';
+import { t } from '@/i18n';
+import { homePath, type Locale } from '@/tools/registry';
+import { STATIC_PATHS, type StaticPageId } from '@/config/static-pages';
+import { CONTACT_EMAIL, SUPPORT_EMAIL, ZALO_URL } from '@/config/site';
+
+interface Props {
+  locale: Locale;
+  id: StaticPageId;
+}
+const { locale, id } = Astro.props;
+const d = t(locale);
+const entry = await getEntry('pages', `${locale}/${id}`);
+if (!entry) throw new Error(`Thiếu nội dung: src/content/pages/${locale}/${id}.md`);
+const { Content } = await render(entry);
+const path = STATIC_PATHS[id][locale];
+const updated = new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'long' }).format(
+  new Date(`${entry.data.updated}T00:00:00Z`),
+);
+---
+
+<BaseLayout
+  locale={locale}
+  title={entry.data.title}
+  description={entry.data.description}
+  path={path}
+  alternates={STATIC_PATHS[id]}
+>
+  <div class="container-page pt-5">
+    <Breadcrumb items={[{ name: d.breadcrumb.home, href: homePath(locale) }, { name: entry.data.h1 }]} label={d.breadcrumb.label} />
+    <article class="prose-fk mt-6">
+      <h1 class="page-title">{entry.data.h1}</h1>
+      <p class="text-muted text-sm">{locale === 'vi' ? 'Cập nhật' : 'Last updated'}: {updated}</p>
+      <Content />
+      {
+        id !== 'terms' && (
+          <p class="mt-8">
+            {locale === 'vi' ? 'Liên hệ: ' : 'Contact: '}
+            {CONTACT_EMAIL ? (
+              <>
+                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                {SUPPORT_EMAIL && (
+                  <>
+                    {locale === 'vi' ? ' · Hỗ trợ: ' : ' · Support: '}
+                    <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+                  </>
+                )}
+                {ZALO_URL && (
+                  <>
+                    {' · '}
+                    <a href={ZALO_URL} target="_blank" rel="noopener noreferrer">
+                      Zalo
+                    </a>
+                  </>
+                )}
+              </>
+            ) : (
+              <span class="text-muted">{locale === 'vi' ? '(sẽ cập nhật)' : '(coming soon)'}</span>
+            )}
+          </p>
+        )
+      }
+    </article>
+  </div>
+</BaseLayout>

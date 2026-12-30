@@ -1,0 +1,197 @@
+---
+/** Trang một bài hướng dẫn: /huong-dan/<slug> (chỉ tiếng Việt). */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import Icon from '@/components/Icon.astro';
+import ToolCard from '@/components/ToolCard.astro';
+import { render } from 'astro:content';
+import { t } from '@/i18n';
+import { absoluteUrl } from '@/config/site';
+import { getTool, homePath, toolPath } from '@/tools/registry';
+import { GUIDES_PATH, guidePath, guideSlug, readingMinutes } from '@/lib/guides';
+import { allGuides, type Guide } from '@/lib/guides-data';
+
+interface Props {
+  guide: Guide;
+}
+const { guide } = Astro.props;
+const locale = 'vi' as const;
+const d = t(locale);
+const fm = guide.data;
+const slug = guideSlug(guide.id);
+const path = guidePath(slug);
+const { Content } = await render(guide);
+const tools = fm.tools.map((id) => getTool(id));
+const main = tools[0]!;
+const minutes = readingMinutes(guide.body ?? '');
+const fmtDate = (s: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(new Date(`${s}T00:00:00Z`));
+
+const others = (await allGuides())
+  .filter((g) => g.id !== guide.id)
+  .sort((a, b) => {
+    const shared = (g: Guide) => g.data.tools.filter((x) => fm.tools.includes(x)).length;
+    const sameCat = (g: Guide) => (getTool(g.data.tools[0]!).category === main.category ? 1 : 0);
+    return shared(b) - shared(a) || sameCat(b) - sameCat(a);
+  })
+  .slice(0, 4);
+
+const crumbs = [{ name: d.breadcrumb.home, href: homePath(locale) }, { name: 'Hướng dẫn', href: GUIDES_PATH }, { name: fm.h1 }];
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: fm.h1,
+    description: fm.description,
+    url: absoluteUrl(path),
+    mainEntityOfPage: absoluteUrl(path),
+    inLanguage: 'vi',
+    datePublished: fm.published,
+    dateModified: fm.updated,
+    image: absoluteUrl(`/og/vi/${main.id}.png`),
+    author: { '@type': 'Organization', name: 'FastKit', url: absoluteUrl('/') },
+    publisher: { '@type': 'Organization', name: 'FastKit', url: absoluteUrl('/') },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: absoluteUrl(c.href ?? path),
+    })),
+  },
+  ...(fm.faq.length
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: fm.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+        },
+      ]
+    : []),
+];
+---
+
+<BaseLayout
+  locale={locale}
+  title={fm.title}
+  description={fm.description}
+  path={path}
+  alternates={{ vi: path }}
+  ogImage={`/og/vi/${main.id}.png`}
+  jsonLd={jsonLd}
+>
+  <div class="container-page pt-5">
+    <Breadcrumb items={crumbs} label={d.breadcrumb.label} />
+
+    <header class="mt-6 max-w-3xl">
+      <h1 class="page-title">{fm.h1}</h1>
+      <p class="text-muted mt-2 text-sm">
+        Cập nhật {fmtDate(fm.updated)} · {minutes} phút đọc
+      </p>
+      <p class="page-lead">{fm.lead}</p>
+      <div class="card mt-5 flex flex-wrap items-center gap-4 p-4">
+        <span class={`tone-${main.category} icon-tile h-11 w-11`}>
+          <Icon name={main.icon} size={22} />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-semibold">{main.name.vi}</span>
+          <span class="text-muted block text-sm">{main.short.vi}</span>
+        </span>
+        <a href={toolPath(main, locale)} class="btn-primary">
+          Mở công cụ
+          <Icon name="chevron" size={16} />
+        </a>
+      </div>
+    </header>
+
+    <div class="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <article class="prose-fk min-w-0 [&>h2:first-child]:mt-0">
+        <Content />
+
+        {
+          fm.faq.length > 0 && (
+            <>
+              <h2>Câu hỏi thường gặp</h2>
+              {fm.faq.map((f) => (
+                <>
+                  <h3>{f.q}</h3>
+                  <p>{f.a}</p>
+                </>
+              ))}
+            </>
+          )
+        }
+      </article>
+
+      <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <section class="aside-card" aria-labelledby="guide-tools-title">
+          <h2 id="guide-tools-title" class="px-2 pt-1 pb-2 text-sm font-semibold">Công cụ trong bài</h2>
+          <ul role="list">
+            {
+              tools.map((r) => (
+                <li>
+                  <a href={toolPath(r, locale)} class="aside-link">
+                    <span class={`tone-${r.category} icon-tile`}>
+                      <Icon name={r.icon} size={17} />
+                    </span>
+                    <span class="min-w-0 flex-1">{r.name.vi}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+        <section class="aside-card bg-success-soft border-success/25" aria-labelledby="guide-privacy-title">
+          <h2 id="guide-privacy-title" class="text-success flex items-center gap-2 text-sm font-semibold">
+            <Icon name="shield" size={18} />
+            {d.tool.privacyTitle}
+          </h2>
+          <p class="text-ink mt-2 text-sm leading-relaxed">{d.tool.privacyText}</p>
+        </section>
+      </aside>
+    </div>
+
+    {
+      others.length > 0 && (
+        <section class="mt-16" aria-labelledby="more-guides">
+          <h2 id="more-guides" class="text-lg font-semibold">Bài hướng dẫn khác</h2>
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2" role="list">
+            {others.map((g) => {
+              const tool = getTool(g.data.tools[0]!);
+              return (
+                <li>
+                  <a href={guidePath(guideSlug(g.id))} class="tool-card">
+                    <span class={`tone-${tool.category} tool-card-icon`}>
+                      <Icon name={tool.icon} size={20} />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="tool-card-title block">{g.data.h1}</span>
+                    </span>
+                    <Icon name="chevron" size={18} class="tool-card-arrow" />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      tools.length > 1 && (
+        <section class="mt-12" aria-labelledby="guide-related-tools">
+          <h2 id="guide-related-tools" class="text-lg font-semibold">Công cụ liên quan</h2>
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list">
+            {tools.slice(1).map((tool) => (
+              <li>
+                <ToolCard tool={tool} locale={locale} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>

@@ -1,0 +1,17 @@
+---
+/**
+ * Dữ liệu cấu trúc JSON-LD. Đây là khối DỮ LIỆU (type="application/ld+json"), trình duyệt không thực thi,
+ * nên không vi phạm CSP script-src. Escape "<" để chuỗi trong dữ liệu không thể đóng thẻ </script>.
+ */
+interface Props {
+  data: unknown;
+}
+const json = JSON.stringify(Astro.props.data)
+  .replaceAll('<', '\\u003c')
+  .replaceAll('>', '\\u003e')
+  .replaceAll('&', '\\u0026')
+  .replaceAll('\u2028', '\\u2028')
+  .replaceAll('\u2029', '\\u2029');
+---
+
+<script type="application/ld+json" is:inline set:html={json} />

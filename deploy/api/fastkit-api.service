@@ -1,0 +1,55 @@
+# FastKit API — tài khoản, đồng bộ, thống kê. Cài bởi deploy/server/update-api.sh.
+[Unit]
+Description=FastKit API
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=fastkit-api
+Group=fastkit-api
+EnvironmentFile=/etc/fastkit/api.env
+Environment=NODE_ENV=production
+WorkingDirectory=/opt/fastkit-api/current
+ExecStart=/usr/bin/node /opt/fastkit-api/current/main.mjs
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=10
+
+# CSDL ở /var/lib/fastkit-api (chỉ user fastkit-api đọc/ghi).
+StateDirectory=fastkit-api
+StateDirectoryMode=0700
+UMask=0077
+
+# --- Giới hạn tài nguyên ---
+MemoryMax=512M
+TasksMax=64
+
+# --- Cô lập (không dùng MemoryDenyWriteExecute: V8 cần JIT) ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

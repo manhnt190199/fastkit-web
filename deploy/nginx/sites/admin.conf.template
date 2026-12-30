@@ -1,0 +1,83 @@
+# =============================================================================
+# FastKit — server block TRANG QUẢN TRỊ (host riêng). ĐÂY LÀ MẪU: fastkit-apply-nginx thay
+# __FK_ADMIN_DOMAIN__ / __FK_DOMAIN__ bằng FK_ADMIN_DOMAIN / FK_DOMAIN trong /etc/fastkit/fastkit.conf
+# và chỉ ghép vào khi FK_MODE=production và FK_ADMIN_DOMAIN có giá trị.
+#
+# Lớp bảo vệ: (1) Basic Auth riêng (lệnh: sudo fastkit-auth --admin passwd <user>; chưa có user = chặn tất cả)
+#             (2) đăng nhập tài khoản admin của API, cookie __Host- riêng, phiên 12 giờ.
+# Chỉ phục vụ /quan-tri (do API dựng); mọi đường dẫn khác → 404.
+# =============================================================================
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __FK_ADMIN_DOMAIN__;
+    server_tokens off;
+    include /etc/nginx/fastkit/acme-challenge.conf;
+    location / {
+        return 301 https://__FK_ADMIN_DOMAIN__$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name __FK_ADMIN_DOMAIN__;
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/__FK_DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__FK_DOMAIN__/privkey.pem;
+    include /etc/nginx/fastkit/tls.conf;
+
+    include /etc/nginx/fastkit/headers.conf;
+    include /etc/nginx/fastkit/admin-auth.conf;
+
+    access_log /var/log/nginx/fastkit-admin.access.log fastkit;
+    error_log  /var/log/nginx/fastkit-admin.error.log;
+
+    client_max_body_size        32k;
+    client_body_buffer_size     32k;
+    client_header_buffer_size   1k;
+    large_client_header_buffers 4 8k;
+    client_body_timeout   10s;
+    client_header_timeout 10s;
+    limit_req  zone=fk_req burst=60 nodelay;
+    limit_conn fk_conn 30;
+
+    if ($request_method !~ ^(GET|HEAD|POST)$) {
+        return 405;
+    }
+
+    location = / {
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        include /etc/nginx/fastkit/headers.conf;
+        return 302 /quan-tri;
+    }
+    location = /quan-tri {
+        include /etc/nginx/fastkit/api-proxy.conf;
+    }
+    location ^~ /quan-tri/ {
+        include /etc/nginx/fastkit/api-proxy.conf;
+    }
+    location = /favicon.svg {
+        root /srv/fastkit/current;
+        include /etc/nginx/fastkit/headers.conf;
+        add_header Cache-Control "public, max-age=86400" always;
+    }
+    location = /robots.txt {
+        auth_basic off;
+        default_type text/plain;
+        include /etc/nginx/fastkit/headers.conf;
+        return 200 "User-agent: *\nDisallow: /\n";
+    }
+    location @fk_api_down {
+        default_type text/plain;
+        include /etc/nginx/fastkit/headers.conf;
+        add_header Cache-Control "no-store" always;
+        return 503 "Dich vu quan tri tam ngung. Thu lai sau.\n";
+    }
+    location / {
+        return 404;
+    }
+}

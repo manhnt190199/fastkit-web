@@ -1,0 +1,41 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ToolCard from '@/components/ToolCard.astro';
+import Icon from '@/components/Icon.astro';
+import { t } from '@/i18n';
+import { TOOLS, hasLocale, homePath, type Locale } from '@/tools/registry';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const d = t(locale);
+const popular = ['compress-image', 'merge-pdf', 'heic-to-jpg', 'json-formatter', 'image-to-pdf', 'word-counter']
+  .map((id) => TOOLS.find((x) => x.id === id))
+  .filter((x) => x && hasLocale(x, locale)) as typeof TOOLS;
+---
+
+<BaseLayout
+  locale={locale}
+  title={d.notFound.title}
+  description={d.notFound.text}
+  path={locale === 'vi' ? '/404' : '/en/404'}
+  noindex
+>
+  <section class="container-page py-16 text-center">
+    <p class="text-primary text-7xl font-bold tracking-tight">404</p>
+    <h1 class="page-title mt-4">{d.notFound.h1}</h1>
+    <p class="text-muted mx-auto mt-3 max-w-lg">{d.notFound.text}</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <a href={homePath(locale)} class="btn-primary">{d.notFound.back}</a>
+      <button type="button" class="btn-secondary" data-search-open>
+        <Icon name="search" />{d.nav.search}
+      </button>
+    </div>
+  </section>
+  <section class="container-page">
+    <div class="mx-auto grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {popular.map((tool) => <ToolCard tool={tool} locale={locale} headingLevel="h2" />)}
+    </div>
+  </section>
+</BaseLayout>

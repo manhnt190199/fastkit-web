@@ -1,0 +1,6 @@
+dist
+dist-api
+node_modules
+public/vendor
+pnpm-lock.yaml
+src/content

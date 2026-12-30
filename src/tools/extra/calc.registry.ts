@@ -1,0 +1,313 @@
+/** Công cụ nhóm "calc" — mục registry (gộp vào TOOLS trong ../registry.ts). Chỉ import KIỂU từ ../registry. */
+import type { Tool } from '../registry';
+
+const D = '2026-12-07';
+
+export const TOOLS_CALC: Tool[] = [
+  {
+    id: 'percentage-calculator',
+    category: 'calculator',
+    icon: 'ca-percent',
+    slug: { vi: 'tinh-phan-tram', en: 'percentage-calculator' },
+    name: { vi: 'Tính phần trăm', en: 'Percentage calculator' },
+    short: {
+      vi: 'X% của Y, X là bao nhiêu % của Y, % tăng giảm, cộng trừ % và tính ngược.',
+      en: 'X% of Y, X as a percent of Y, percent change, add/subtract % and reverse.',
+    },
+    keywords: {
+      vi: ['tinh phan tram', 'phần trăm', 'ti le phan tram', 'phan tram tang giam', 'tinh %', 'tỷ lệ'],
+      en: ['percent', 'percent change', 'percentage increase', 'percent of'],
+    },
+    updated: D,
+    related: ['discount-calculator', 'vat-calculator', 'profit-calculator'],
+  },
+  {
+    id: 'loan-calculator',
+    category: 'calculator',
+    icon: 'ca-bank',
+    slug: { vi: 'tinh-lai-vay', en: 'loan-calculator' },
+    name: { vi: 'Tính lãi vay ngân hàng', en: 'Loan calculator' },
+    short: {
+      vi: 'Lịch trả nợ theo dư nợ giảm dần hoặc trả góp đều, có lãi ưu đãi, xuất CSV.',
+      en: 'Repayment schedule: declining balance or annuity, promo rate, CSV export.',
+    },
+    keywords: {
+      vi: ['lai vay', 'vay mua nha', 'tra gop', 'du no giam dan', 'lịch trả nợ', 'vay ngan hang', 'lai suat vay'],
+      en: ['mortgage calculator', 'amortization schedule', 'loan repayment', 'emi calculator'],
+    },
+    updated: D,
+    related: ['savings-calculator', 'salary-calculator', 'percentage-calculator'],
+  },
+  {
+    id: 'savings-calculator',
+    category: 'calculator',
+    icon: 'ca-coins',
+    slug: { vi: 'tinh-lai-tiet-kiem', en: 'savings-interest-calculator' },
+    name: { vi: 'Tính lãi tiết kiệm', en: 'Savings interest calculator' },
+    short: {
+      vi: 'Lãi gửi tiết kiệm có kỳ hạn theo ngày thực tế, tái tục gốc + lãi, gửi góp hằng tháng.',
+      en: 'Term-deposit interest by actual days, rollover compounding, monthly top-ups.',
+    },
+    keywords: {
+      vi: ['lai tiet kiem', 'gui tiet kiem', 'lai suat tiet kiem', 'tai tuc', 'gui gop', 'tiền gửi'],
+      en: ['term deposit', 'fixed deposit', 'compound interest', 'savings calculator'],
+    },
+    updated: D,
+    related: ['loan-calculator', 'salary-calculator', 'percentage-calculator'],
+  },
+  {
+    id: 'vat-calculator',
+    category: 'calculator',
+    icon: 'ca-receipt',
+    slug: { vi: 'tinh-thue-vat', en: 'vat-calculator' },
+    name: { vi: 'Tính thuế VAT', en: 'VAT calculator' },
+    short: {
+      vi: 'Tính thuế GTGT 0/5/8/10%, tách giá trước thuế từ tổng tiền, đọc số tiền bằng chữ.',
+      en: 'Add or remove VAT (0/5/8/10% or custom) and see the amount in words.',
+    },
+    keywords: {
+      vi: ['thue vat', 'thue gtgt', 'gia tri gia tang', 'tinh vat nguoc', 'vat 8%', 'vat 10%', 'thuế'],
+      en: ['value added tax', 'reverse vat', 'remove vat', 'add vat'],
+    },
+    updated: D,
+    related: ['quote-generator', 'number-to-words', 'discount-calculator'],
+  },
+  {
+    id: 'discount-calculator',
+    category: 'calculator',
+    icon: 'ca-tag',
+    slug: { vi: 'tinh-giam-gia', en: 'discount-calculator' },
+    name: { vi: 'Tính giảm giá', en: 'Discount calculator' },
+    short: {
+      vi: 'Giá sau giảm %, giảm tiền, giảm chồng nhiều lần; tìm % giảm từ hai mức giá.',
+      en: 'Sale price after % or fixed discounts, stacked discounts, and % off from two prices.',
+    },
+    keywords: {
+      vi: ['giam gia', 'sale', 'khuyen mai', 'giam chong', 'tinh % giam', 'giá sau giảm'],
+      en: ['sale price', 'percent off', 'stacked discount', 'price after discount'],
+    },
+    updated: D,
+    related: ['percentage-calculator', 'vat-calculator', 'profit-calculator'],
+  },
+  {
+    id: 'profit-calculator',
+    category: 'calculator',
+    icon: 'ca-trend',
+    slug: { vi: 'tinh-loi-nhuan', en: 'profit-margin-calculator' },
+    name: { vi: 'Tính lợi nhuận, biên lãi', en: 'Profit margin calculator' },
+    short: {
+      vi: 'Lợi nhuận, tỷ suất lợi nhuận, tỷ lệ markup, giá bán theo biên mong muốn, điểm hoà vốn.',
+      en: 'Profit, margin, markup, price from target margin, and break-even quantity.',
+    },
+    keywords: {
+      vi: ['loi nhuan', 'bien loi nhuan', 'ty suat loi nhuan', 'markup', 'hoa von', 'gia von', 'gia ban'],
+      en: ['margin', 'markup', 'break even', 'gross margin', 'selling price'],
+    },
+    updated: D,
+    related: ['vat-calculator', 'discount-calculator', 'percentage-calculator'],
+  },
+  {
+    id: 'age-calculator',
+    category: 'calculator',
+    icon: 'ca-cake',
+    slug: { vi: 'tinh-tuoi', en: 'age-calculator' },
+    name: { vi: 'Tính tuổi', en: 'Age calculator' },
+    short: {
+      vi: 'Tuổi chính xác theo năm, tháng, ngày; tuổi mụ, năm can chi, đếm ngược sinh nhật.',
+      en: 'Exact age in years, months and days, next birthday countdown and weekday of birth.',
+    },
+    keywords: {
+      vi: ['tinh tuoi', 'tuoi mu', 'tuoi am', 'nam sinh', 'can chi', 'sinh nhat', 'tuổi con gì'],
+      en: ['how old am i', 'birthday', 'date of birth', 'age in days'],
+    },
+    updated: D,
+    related: ['date-calculator', 'lunar-converter'],
+  },
+  {
+    id: 'date-calculator',
+    category: 'calculator',
+    icon: 'ca-calendar',
+    slug: { vi: 'tinh-ngay', en: 'date-calculator' },
+    name: { vi: 'Tính ngày', en: 'Date calculator' },
+    short: {
+      vi: 'Đếm số ngày giữa hai ngày, cộng trừ ngày/tuần/tháng, đếm ngày làm việc.',
+      en: 'Days between dates, add or subtract days/weeks/months, count working days.',
+    },
+    keywords: {
+      vi: ['dem ngay', 'so ngay giua hai ngay', 'cong tru ngay', 'ngay lam viec', 'tính ngày', 'khoang cach ngay'],
+      en: ['days between dates', 'add days', 'business days', 'working days', 'date difference'],
+    },
+    updated: D,
+    related: ['age-calculator', 'lunar-converter', 'stopwatch-timer'],
+  },
+  {
+    id: 'unit-converter',
+    category: 'calculator',
+    icon: 'ca-ruler',
+    slug: { vi: 'doi-don-vi', en: 'unit-converter' },
+    name: { vi: 'Đổi đơn vị đo', en: 'Unit converter' },
+    short: {
+      vi: 'Đổi độ dài, khối lượng, diện tích (sào, mẫu, công), thể tích, nhiệt độ, dữ liệu…',
+      en: 'Convert length, mass, area, volume, temperature, speed, data, time, pressure, energy.',
+    },
+    keywords: {
+      vi: ['doi don vi', 'quy doi', 'sao bac bo', 'mau dat', 'cong dat', 'lang', 'yen ta tan', 'đổi m2', 'đổi độ'],
+      en: ['convert units', 'metric', 'imperial', 'conversion', 'kib vs kb'],
+    },
+    updated: D,
+    related: ['percentage-calculator', 'bmi-calculator'],
+  },
+  {
+    id: 'bmi-calculator',
+    category: 'calculator',
+    icon: 'ca-scale',
+    slug: { vi: 'tinh-bmi', en: 'bmi-calculator' },
+    name: { vi: 'Tính chỉ số BMI', en: 'BMI calculator' },
+    short: {
+      vi: 'Chỉ số khối cơ thể theo ngưỡng châu Á (WHO Tây Thái Bình Dương) hoặc WHO toàn cầu.',
+      en: 'Body mass index with Asian (WHO Western Pacific) or global WHO cut-offs.',
+    },
+    keywords: {
+      vi: ['bmi', 'chi so khoi co the', 'can nang chuan', 'thua can', 'beo phi', 'chiều cao cân nặng'],
+      en: ['body mass index', 'healthy weight', 'overweight'],
+    },
+    updated: D,
+    related: ['age-calculator', 'unit-converter'],
+  },
+  {
+    id: 'gpa-calculator',
+    category: 'calculator',
+    icon: 'ca-grad',
+    slug: { vi: 'tinh-diem-trung-binh', en: 'gpa-calculator' },
+    name: { vi: 'Tính điểm trung bình (GPA)', en: 'GPA calculator' },
+    short: {
+      vi: 'Điểm trung bình theo tín chỉ hệ 10, đổi sang hệ 4 và điểm chữ; điểm TB môn theo hệ số.',
+      en: 'Credit-weighted average on a 10-point scale, converted to 4.0 and letter grades.',
+    },
+    keywords: {
+      vi: ['diem trung binh', 'gpa', 'he 4', 'tin chi', 'xep loai hoc luc', 'diem tong ket', 'hệ số'],
+      en: ['grade point average', '4.0 scale', 'credit hours', 'weighted average'],
+    },
+    updated: D,
+    related: ['percentage-calculator', 'random-picker'],
+  },
+  {
+    id: 'electricity-bill',
+    category: 'calculator',
+    icon: 'ca-bolt',
+    slug: { vi: 'tinh-tien-dien' },
+    name: { vi: 'Tính tiền điện', en: 'Electricity bill (Vietnam)' },
+    short: {
+      vi: 'Tiền điện sinh hoạt theo 6 bậc giá EVN, có VAT, nhiều hộ dùng chung, tính ngược số kWh.',
+      en: 'Vietnam EVN residential tiered electricity bill with VAT.',
+    },
+    keywords: {
+      vi: ['tien dien', 'gia dien', 'bac thang dien', 'evn', 'kwh', 'hoa don dien', 'số điện'],
+      en: ['evn tariff', 'electricity price vietnam'],
+    },
+    updated: D,
+    related: ['vat-calculator', 'split-bill', 'salary-calculator'],
+  },
+  {
+    id: 'split-bill',
+    category: 'calculator',
+    icon: 'ca-split',
+    slug: { vi: 'chia-tien-nhom', en: 'split-bill-calculator' },
+    name: { vi: 'Chia tiền nhóm', en: 'Split bill calculator' },
+    short: {
+      vi: 'Chia đều hoặc theo món, phí phục vụ, VAT; ai trả bao nhiêu và chuyển khoản tối thiểu.',
+      en: 'Split equally or by item with tip and tax, then settle up in the fewest transfers.',
+    },
+    keywords: {
+      vi: ['chia tien', 'chia hoa don', 'an chung', 'gop tien', 'ai tra ai', 'chia bill', 'đi chơi nhóm'],
+      en: ['split the bill', 'tip calculator', 'settle up', 'group expenses'],
+    },
+    updated: D,
+    related: ['vietqr', 'vat-calculator', 'percentage-calculator'],
+  },
+  {
+    id: 'quote-generator',
+    category: 'calculator',
+    icon: 'ca-invoice',
+    slug: { vi: 'tao-bao-gia', en: 'quote-invoice-generator' },
+    name: { vi: 'Tạo báo giá, phiếu thu', en: 'Quote & receipt generator' },
+    short: {
+      vi: 'Lập báo giá, phiếu thu, hoá đơn bán lẻ có VAT, số tiền bằng chữ; xuất PDF A4.',
+      en: 'Create quotations and sales receipts with VAT and export an A4 PDF.',
+    },
+    keywords: {
+      vi: ['bao gia', 'mau bao gia', 'phieu thu', 'hoa don ban le', 'xuat pdf', 'bảng báo giá', 'hoá đơn'],
+      en: ['quotation', 'invoice template', 'sales receipt', 'estimate pdf'],
+    },
+    updated: D,
+    related: ['vat-calculator', 'number-to-words', 'vietqr'],
+  },
+  {
+    id: 'qr-code-generator',
+    category: 'calculator',
+    icon: 'ca-qr',
+    slug: { vi: 'tao-ma-qr', en: 'qr-code-generator' },
+    name: { vi: 'Tạo mã QR', en: 'QR code generator' },
+    short: {
+      vi: 'Tạo mã QR cho link, văn bản, Wi-Fi, danh thiếp, email, SMS; tải PNG, SVG.',
+      en: 'QR codes for links, text, Wi-Fi, contacts, email, SMS and phone; PNG and SVG.',
+    },
+    keywords: {
+      vi: ['ma qr', 'tao qr', 'qr wifi', 'qr code', 'qr danh thiep', 'vcard', 'mã QR link'],
+      en: ['qr maker', 'wifi qr', 'vcard qr', 'qr svg'],
+    },
+    updated: D,
+    related: ['vietqr', 'barcode-generator', 'password-generator'],
+  },
+  {
+    id: 'barcode-generator',
+    category: 'calculator',
+    icon: 'ca-barcode',
+    slug: { vi: 'tao-ma-vach', en: 'barcode-generator' },
+    name: { vi: 'Tạo mã vạch', en: 'Barcode generator' },
+    short: {
+      vi: 'Mã vạch EAN-13, EAN-8, UPC-A, Code 128, Code 39; tính số kiểm tra; tải SVG, PNG.',
+      en: 'EAN-13, EAN-8, UPC-A, Code 128 and Code 39 barcodes with check digits; SVG and PNG.',
+    },
+    keywords: {
+      vi: ['ma vach', 'barcode', 'ean 13', 'code 128', 'so kiem tra', 'mã vạch sản phẩm', '893'],
+      en: ['ean13', 'upc', 'code128', 'code39', 'check digit'],
+    },
+    updated: D,
+    related: ['qr-code-generator', 'uuid-generator'],
+  },
+  {
+    id: 'random-picker',
+    category: 'calculator',
+    icon: 'ca-shuffle',
+    slug: { vi: 'boc-tham-ngau-nhien', en: 'random-name-picker' },
+    name: { vi: 'Bốc thăm ngẫu nhiên', en: 'Random name picker' },
+    short: {
+      vi: 'Chọn người trúng thưởng, quay số ngẫu nhiên, chia nhóm, xáo trộn danh sách.',
+      en: 'Pick winners, draw random numbers, split into groups or shuffle a list.',
+    },
+    keywords: {
+      vi: ['boc tham', 'quay so', 'chon ngau nhien', 'chia nhom', 'xao tron', 'random', 'quay thưởng'],
+      en: ['random picker', 'raffle', 'team generator', 'shuffle list', 'random number'],
+    },
+    updated: D,
+    related: ['password-generator', 'uuid-generator', 'split-bill'],
+  },
+  {
+    id: 'stopwatch-timer',
+    category: 'calculator',
+    icon: 'ca-stopwatch',
+    slug: { vi: 'dong-ho-bam-gio', en: 'stopwatch-timer' },
+    name: { vi: 'Đồng hồ bấm giờ, hẹn giờ', en: 'Stopwatch & timer' },
+    short: {
+      vi: 'Bấm giờ có vòng (lap), đếm ngược hẹn giờ, Pomodoro; có chuông báo.',
+      en: 'Stopwatch with laps, countdown timer and Pomodoro with an alarm.',
+    },
+    keywords: {
+      vi: ['bam gio', 'hen gio', 'dem nguoc', 'pomodoro', 'stopwatch', 'đồng hồ', 'bấm giây'],
+      en: ['countdown', 'timer', 'pomodoro timer', 'lap timer'],
+    },
+    updated: D,
+    related: ['date-calculator', 'random-picker'],
+  },
+];
